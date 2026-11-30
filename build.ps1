@@ -1,7 +1,8 @@
 # ILLXL build - assembles the add-in from src\*.bas and presets\*.ini
 #
 #   pwsh -File build.ps1                      -> build\ILLXL - Nexcess.xlam  (Nexcess preset first)
-#   pwsh -File build.ps1 -Edition Public      -> build\ILLXL.xlam            (Bruce Home preset first)
+#   pwsh -File build.ps1 -Edition Public      -> build\ILLXL.xlam            (Bruce Home preset first;
+#                                                Corporate = generic placeholder in place of Nexcess)
 #
 # Starts from a blank workbook (no old log rows or file paths carried over), then:
 #   - imports every module in src\ (UTF-8 -> Windows-1252 + CRLF for the VBA editor)
@@ -17,7 +18,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $cfg = @{
     Nexcess = @{ File = 'ILLXL - Nexcess.xlam'; Title = 'ILLXL - Nexcess'; Presets = 'Nexcess', 'Bruce Home', 'Banker' }
-    Public  = @{ File = 'ILLXL.xlam';           Title = 'ILLXL';           Presets = 'Bruce Home', 'Banker', 'Nexcess' }
+    Public  = @{ File = 'ILLXL.xlam';           Title = 'ILLXL';           Presets = 'Bruce Home', 'Banker', 'Corporate' }
 }[$Edition]
 if (-not $Out) { $Out = Join-Path $PSScriptRoot "build\$($cfg.File)" }
 New-Item -ItemType Directory -Force (Split-Path $Out) | Out-Null
