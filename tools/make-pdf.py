@@ -182,6 +182,7 @@ def build_html(preset):
     <section><h2>How it works</h2><ul class="tips">
       <li><b>Cycles</b> - press a cycle key again for the next step; it starts over when you select different cells. The status bar shows which step you're on, and the ribbon dropdowns jump straight to any step.</li>
       <li><b>Command Search</b> - {key_html(keys.get('ShowCommandPalette', ''))} lists every command; type part of a name and press Enter to run it.</li>
+      <li><b>Merged cells</b> - {key_html(keys.get('FindMergedCells', ''))} highlights and selects every merged area (press again to clear); {key_html(keys.get('FixMergedCells', ''))} unmerges them and keeps one-row headers centered with Center Across Selection.</li>
       <li><b>Undo</b> - Ctrl+Z undoes any ILLXL command (values, formulas and formatting) for selections up to 5,000 cells.</li>
       <li><b>Whole columns</b> - selecting a whole column works on the rows you actually use, so it is instant.</li>
       <li><b>Performance Mode</b> - manual calc, events and conditional formatting off for heavy formatting. Ctrl+S saves with your normal calc setting, and it turns itself off if the model is closed.</li>

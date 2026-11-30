@@ -374,6 +374,47 @@ try {
     [void]$xl.Run($tag + "SetAppSetting", "General", "UsageLog", "1")
     Check "Usage: no hidden log sheet in the add-in" (@($ai.Worksheets | Where-Object Name -eq 'AddInLog').Count -eq 0)
 
+    # =========================== MERGED CELLS =================================
+    $hl = Hex $P.MergedCells.Highlight
+    $m = $wb.Worksheets.Add(); $m.Name = "Merged"
+    $m.Range("B2").Value2 = "Header"; $m.Range("B2:D2").Merge(); $m.Range("B2").HorizontalAlignment = -4108   # one row, centered
+    $m.Range("B4").Value2 = [double]5; $m.Range("B4:C6").Merge()                                               # several rows
+    $m.Range("F2").Value2 = "Left"; $m.Range("F2:G2").Merge(); $m.Range("F2").HorizontalAlignment = -4131
+    $m.Range("F2:G2").Interior.Color = 255                                                                    # red fill
+    $m.Range("F4:G4").Merge(); $m.Range("F4:G4").Interior.Color = $hl                                         # already the highlight color
+    $s2.Range("H1:I1").Merge()                                                                                # another sheet
+    Sel $m "A1"; Cmd "FindMergedCells"
+    Check "Merged: every area highlighted"        ((($m.Range("B2").Interior.Color -eq $hl) -and ($m.Range("C5").Interior.Color -eq $hl) -and ($m.Range("G2").Interior.Color -eq $hl)))
+    Check "Merged: same-color area gets a stripe" ($m.Range("F4").Interior.Pattern -ne 1) $m.Range("F4").Interior.Pattern
+    Check "Merged: all four selected"             ($xl.Selection.Areas.Count -eq 4) $xl.Selection.Address(0, 0)
+    Check "Merged: status counts this + other sheets" ([string]$xl.StatusBar -like "*Merged cells: 4 on Merged*Also: $($s2.Name) 1*") ([string]$xl.StatusBar)
+    Cmd "FindMergedCells"
+    Check "Merged: 2nd press puts the fills back" (($m.Range("B2").Interior.ColorIndex -eq $NONE) -and ($m.Range("F2").Interior.Color -eq 255) -and
+                                                   ($m.Range("F4").Interior.Color -eq $hl) -and ($m.Range("F4").Interior.Pattern -eq 1))
+    Sel $m "A1"; Cmd "FixMergedCells"
+    Check "Merged: Fix with nothing highlighted or selected = no change" ($m.Range("B2").MergeCells) ([string]$xl.StatusBar)
+    Cmd "FindMergedCells"; Cmd "FixMergedCells"
+    Check "Merged: none left on the sheet"        ($m.UsedRange.MergeCells -eq $false)
+    Check "Merged: values kept in the top-left"   (($m.Range("B2").Value2 -eq "Header") -and ($m.Range("B4").Value2 -eq 5) -and ($m.Range("F2").Value2 -eq "Left"))
+    Check "Merged: centered one-row -> Center Across Selection" (($m.Range("B2:D2").HorizontalAlignment -eq 7)) $m.Range("B2:D2").HorizontalAlignment
+    Check "Merged: left-aligned one-row stays left" ($m.Range("F2").HorizontalAlignment -eq -4131) $m.Range("F2").HorizontalAlignment
+    Check "Merged: multi-row area listed"         ([string]$xl.StatusBar -like "*Multi-row*B4:C6*") ([string]$xl.StatusBar)
+    Check "Merged: real fills back, not the highlight" (($m.Range("B2").Interior.ColorIndex -eq $NONE) -and ($m.Range("G2").Interior.Color -eq 255))
+    Check "Merged: other sheet untouched"         ($s2.Range("H1").MergeCells)
+    $fixed = Join-Path $env:TEMP ("illxl_merged_" + [guid]::NewGuid().ToString('N').Substring(0, 6) + ".xlsx")
+    $wb.SaveCopyAs($fixed)
+    $py = & python -I -c "import openpyxl,sys; wb=openpyxl.load_workbook(sys.argv[1]); print(len(wb['Merged'].merged_cells.ranges), wb['Merged']['B2'].alignment.horizontal)" $fixed
+    Check "Merged: saved file (openpyxl) has no merges, centerContinuous" ($py -eq "0 centerContinuous") $py
+    Remove-Item $fixed -EA SilentlyContinue
+    Run "UndoLastAction"
+    Check "Merged: Ctrl+Z merges them again"       (($m.Range("B2").MergeArea.Address(0, 0) -eq "B2:D2") -and ($m.Range("B4").MergeArea.Address(0, 0) -eq "B4:C6"))
+    Check "Merged: Ctrl+Z keeps values + fills"    (($m.Range("B2").Value2 -eq "Header") -and ($m.Range("F2").Interior.Color -eq 255))
+    $m.Protect(); Sel $m "A1"; Cmd "FindMergedCells"
+    Check "Merged: protected sheet - found, not recolored" (([string]$xl.StatusBar -like "*protected*") -and ($m.Range("B2").Interior.ColorIndex -eq $NONE)) ([string]$xl.StatusBar)
+    Cmd "FixMergedCells"
+    Check "Merged: protected sheet - Fix refuses, nothing changes" ($m.Range("B2").MergeCells -and ((RunV "UiLastError") -eq "")) ([string]$xl.StatusBar)
+    $m.Unprotect()
+
     $wb.Close($false)
 } catch {
     "ERROR: $($_.Exception.Message)"; $script:fail++

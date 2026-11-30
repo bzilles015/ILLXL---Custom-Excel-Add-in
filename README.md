@@ -182,6 +182,8 @@ Default keys (every key can be changed in **Settings > Shortcuts**). Everything 
 | - | **Find Hardcodes in Formulas** | Select every formula with a typed-in number (=A1*1.05). Works on the selection, or the whole sheet when one cell is selected. |
 | - | **Find Inconsistent Formulas** | Select formulas that break the pattern of the formulas beside them in their row. |
 | - | **External Link Report** | List every cell and name that links to another file, each with a link to jump to it. |
+| `Ctrl+Alt+M` | **Find Merged Cells** | Highlight and select every merged area on the sheet (the status bar also counts the other sheets). Press again to put the fills back. |
+| `Ctrl+Alt+U` | **Fix Merged Cells** | Unmerge the highlighted (or selected) merged cells, keep the value, and use Center Across Selection so one-row headers look the same. Ctrl+Z puts them back. |
 | `Ctrl+Alt+Shift+Home` | **Ready to Send** | Every sheet back to its first cell below the freeze panes (or A1), first sheet shown - before you send a model. |
 | `Ctrl+Alt+Shift+F` | **Wrap / Unwrap IFERROR** | Wrap the selected formulas in IFERROR(...,0); press again to take it off. The fallback value is in your preset. |
 | - | **Wrap / Unwrap ROUND** | Wrap the selected formulas in ROUND(...,0); press again to take it off. Digits are in your preset. |

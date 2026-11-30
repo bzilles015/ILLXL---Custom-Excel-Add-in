@@ -23,9 +23,9 @@ DAX Studio / Power Pivot are COM add-ins and were not checked.
 | `F1` | Excel Help pane | (switched off) | yes |
 | `F12` | Save As | Performance Mode Save As | yes |
 
-## Keys with no Excel shortcut (50)
+## Keys with no Excel shortcut (52)
 
-`Alt+Shift+<`, `Alt+Shift+>`, `Ctrl+Alt+,`, `Ctrl+Alt+.`, `Ctrl+Alt+2`, `Ctrl+Alt+A`, `Ctrl+Alt+E`, `Ctrl+Alt+L`, `Ctrl+Alt+Shift+2`, `Ctrl+Alt+Shift+=`, `Ctrl+Alt+Shift+A`, `Ctrl+Alt+Shift+B`, `Ctrl+Alt+Shift+Backspace`, `Ctrl+Alt+Shift+C`, `Ctrl+Alt+Shift+D`, `Ctrl+Alt+Shift+Down`, `Ctrl+Alt+Shift+E`, `Ctrl+Alt+Shift+F`, `Ctrl+Alt+Shift+G`, `Ctrl+Alt+Shift+H`, `Ctrl+Alt+Shift+Home`, `Ctrl+Alt+Shift+I`, `Ctrl+Alt+Shift+K`, `Ctrl+Alt+Shift+Left`, `Ctrl+Alt+Shift+M`, `Ctrl+Alt+Shift+N`, `Ctrl+Alt+Shift+O`, `Ctrl+Alt+Shift+P`, `Ctrl+Alt+Shift+Q`, `Ctrl+Alt+Shift+R`, `Ctrl+Alt+Shift+Right`, `Ctrl+Alt+Shift+S`, `Ctrl+Alt+Shift+T`, `Ctrl+Alt+Shift+U`, `Ctrl+Alt+Shift+Up`, `Ctrl+Alt+Shift+V`, `Ctrl+Alt+Shift+W`, `Ctrl+Alt+Shift+X`, `Ctrl+Alt+Shift+Y`, `Ctrl+Alt+Shift+Z`, `Ctrl+Alt+Shift+\`, `Ctrl+Alt+_`, `Ctrl+Shift+,`, `Ctrl+Shift+.`, `Ctrl+Shift+C`, `Ctrl+Shift+K`, `Ctrl+Shift+N`, `Insert`, `NumLock`, `ScrollLock`
+`Alt+Shift+<`, `Alt+Shift+>`, `Ctrl+Alt+,`, `Ctrl+Alt+.`, `Ctrl+Alt+2`, `Ctrl+Alt+A`, `Ctrl+Alt+E`, `Ctrl+Alt+L`, `Ctrl+Alt+M`, `Ctrl+Alt+Shift+2`, `Ctrl+Alt+Shift+=`, `Ctrl+Alt+Shift+A`, `Ctrl+Alt+Shift+B`, `Ctrl+Alt+Shift+Backspace`, `Ctrl+Alt+Shift+C`, `Ctrl+Alt+Shift+D`, `Ctrl+Alt+Shift+Down`, `Ctrl+Alt+Shift+E`, `Ctrl+Alt+Shift+F`, `Ctrl+Alt+Shift+G`, `Ctrl+Alt+Shift+H`, `Ctrl+Alt+Shift+Home`, `Ctrl+Alt+Shift+I`, `Ctrl+Alt+Shift+K`, `Ctrl+Alt+Shift+Left`, `Ctrl+Alt+Shift+M`, `Ctrl+Alt+Shift+N`, `Ctrl+Alt+Shift+O`, `Ctrl+Alt+Shift+P`, `Ctrl+Alt+Shift+Q`, `Ctrl+Alt+Shift+R`, `Ctrl+Alt+Shift+Right`, `Ctrl+Alt+Shift+S`, `Ctrl+Alt+Shift+T`, `Ctrl+Alt+Shift+U`, `Ctrl+Alt+Shift+Up`, `Ctrl+Alt+Shift+V`, `Ctrl+Alt+Shift+W`, `Ctrl+Alt+Shift+X`, `Ctrl+Alt+Shift+Y`, `Ctrl+Alt+Shift+Z`, `Ctrl+Alt+Shift+\`, `Ctrl+Alt+U`, `Ctrl+Alt+_`, `Ctrl+Shift+,`, `Ctrl+Shift+.`, `Ctrl+Shift+C`, `Ctrl+Shift+K`, `Ctrl+Shift+N`, `Insert`, `NumLock`, `ScrollLock`
 
 ## Same key, different command between presets
 

@@ -251,6 +251,10 @@ Private Sub LoadCatalog()
         "Select formulas that break the pattern of the formulas beside them in their row."
     Cmd "AuditExternalLinks", "Model Tools", "External Link Report", _
         "List every cell and name that links to another file, each with a link to jump to it."
+    Cmd "FindMergedCells", "Model Tools", "Find Merged Cells", _
+        "Highlight and select every merged area on the sheet (the status bar also counts the other sheets). Press again to put the fills back."
+    Cmd "FixMergedCells", "Model Tools", "Fix Merged Cells", _
+        "Unmerge the highlighted (or selected) merged cells, keep the value, and use Center Across Selection so one-row headers look the same. Ctrl+Z puts them back."
     Cmd "SendReady", "Model Tools", "Ready to Send", _
         "Every sheet back to its first cell below the freeze panes (or A1), first sheet shown - before you send a model."
     Cmd "ToggleIfError", "Model Tools", "Wrap / Unwrap IFERROR", _

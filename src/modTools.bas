@@ -21,6 +21,8 @@ Option Explicit
 '   T06 - ToggleRound           wrap / unwrap ROUND(..., preset digits)
 '   T07 - BuildSheetIndex       hyperlinked table of contents
 '   T08 - CheckForUpdates       newer release on GitHub?
+'   T09 - FindMergedCells       highlight + select merged areas (again = clear)
+'   T10 - FixMergedCells        unmerge, keep the look with Center Across Selection
 '
 '   Audits 1-2 work on the selection, or the whole used area of the sheet
 '   when one cell is selected, and SELECT what they find - press Enter / Tab
@@ -30,6 +32,10 @@ Option Explicit
 Public Const ILLXL_REPO As String = "bzilles015/ILLXL---Custom-Excel-Add-in"
 Private Const INDEX_TAG As String = "ILLXL Sheet Index"      ' custom property on our index sheet
 Private Const LINKS_SHEET As String = "ILLXL Links"
+
+'==== Find Merged Cells (T09): fills to put back ====
+Private MrgSheet As Worksheet           ' sheet whose merged cells are highlighted
+Private MrgSaved As Collection          ' Array(address, none?, pattern, color, tint, patternColor) per cell
 
 '==============================================================================
 ' T01 - AuditHardcodes
@@ -477,3 +483,219 @@ Private Sub StyleHeaderRow(ByVal rng As Range)
     rng.Font.Color = cfgHdrInsertFont
     rng.Font.Bold = True
 End Sub
+
+'==============================================================================
+' T09 - FindMergedCells  (Ctrl+Alt+M)
+'     Fills every merged area on the sheet with [MergedCells] Highlight and
+'     selects them all. Press again to put the old fills back. The status
+'     bar also counts merged areas on the other sheets.
+'     An area already in the highlight color gets a striped fill instead, so
+'     it still stands out. Protected sheets: selected, not recolored.
+'     The old fills are remembered until Excel closes - clear the highlight
+'     (or fix the cells) before you save.
+'
+' T10 - FixMergedCells  (Ctrl+Alt+U)
+'     Unmerges the highlighted areas, or the merged areas touching the
+'     selection when nothing is highlighted. The value stays in the top-left
+'     cell. One-row areas that were centered get Center Across Selection, so
+'     headers look the same. Multi-row areas are left unmerged (Center Across
+'     only works along one row) and listed. Ctrl+Z puts the merges back.
+'==============================================================================
+
+Sub FindMergedCells()
+    Dim ws As Worksheet, areas As Collection, a As Variant, hits As Range, msg As String
+    If TypeName(ActiveSheet) <> "Worksheet" Then Exit Sub
+    Set ws = ActiveSheet
+    If MergedHighlightOn(ws) Then
+        RestoreMergedFills
+        FlashStatus "ILLXL  Merged cells: highlight cleared, old fills back"
+        Exit Sub
+    End If
+    RestoreMergedFills                              ' another sheet's highlight goes first
+
+    Set areas = MergedAreas(ws)
+    LogAction "FindMerged", CStr(areas.Count)
+    If areas.Count = 0 Then
+        FlashStatus "ILLXL  Merged cells: none on " & ws.Name & MergedElsewhere(ws)
+        Exit Sub
+    End If
+    For Each a In areas
+        If hits Is Nothing Then Set hits = a Else Set hits = Union(hits, a)
+    Next a
+
+    msg = "ILLXL  Merged cells: " & areas.Count & " on " & ws.Name
+    If ws.ProtectContents Then
+        msg = msg & " - sheet is protected, selected but not highlighted"
+    Else
+        HighlightMerged ws, areas
+        msg = msg & " - highlighted. Ctrl+Alt+U fixes, Ctrl+Alt+M clears"
+    End If
+    On Error Resume Next                            ' a protected sheet may refuse the selection
+    hits.Select
+    On Error GoTo 0
+    FlashStatus msg & MergedElsewhere(ws)
+End Sub
+
+Sub FixMergedCells()
+    Dim ws As Worksheet, areas As Collection, a As Variant, tgt As Range
+    Dim rng As Range, h As Long, nAcross As Long, nMulti As Long, multi As String, msg As String
+    If TypeName(ActiveSheet) <> "Worksheet" Then Exit Sub
+    Set ws = ActiveSheet
+    If ws.ProtectContents Then
+        Beep
+        FlashStatus "ILLXL  Merged cells: " & ws.Name & " is protected - unprotect it first"
+        Exit Sub
+    End If
+
+    If MergedHighlightOn(ws) Then
+        Set areas = MergedAreas(ws)
+        RestoreMergedFills                          ' the undo snapshot keeps the real fills
+    Else
+        Set areas = MergedAreasTouching(Selection)
+    End If
+    If areas.Count = 0 Then
+        Beep
+        FlashStatus "ILLXL  Merged cells: none in the selection - Ctrl+Alt+M finds them"
+        Exit Sub
+    End If
+
+    For Each a In areas
+        If tgt Is Nothing Then Set tgt = a Else Set tgt = Union(tgt, a)
+    Next a
+    BeginMacroWithUndo tgt
+    Application.ScreenUpdating = False
+    For Each a In areas
+        Set rng = a
+        h = rng.Cells(1, 1).HorizontalAlignment
+        rng.UnMerge
+        If rng.Rows.Count = 1 Then
+            If h = xlCenter Or h = xlCenterAcrossSelection Then
+                rng.HorizontalAlignment = xlCenterAcrossSelection
+                nAcross = nAcross + 1
+            End If
+        Else
+            If h = xlCenter Or h = xlCenterAcrossSelection Then rng.HorizontalAlignment = xlLeft
+            nMulti = nMulti + 1
+            If nMulti <= 4 Then multi = multi & IIf(nMulti > 1, ", ", "") & rng.Address(False, False)
+        End If
+    Next a
+    Application.ScreenUpdating = True
+    tgt.Select
+    RegisterUndo "Fix Merged Cells"
+    LogAction "FixMerged", CStr(areas.Count)
+
+    msg = "ILLXL  Merged cells: unmerged " & areas.Count
+    If nAcross > 0 Then msg = msg & " (" & nAcross & " now Center Across Selection)"
+    If nMulti > 0 Then msg = msg & ".  Multi-row, left as plain cells: " & multi & IIf(nMulti > 4, " +" & (nMulti - 4) & " more", "")
+    FlashStatus msg
+End Sub
+
+' Every merged area in the sheet's used range (rows without merges are skipped
+' in one call each, so big unmerged sheets stay fast). Pivot tables are left out.
+Private Function MergedAreas(ByVal ws As Worksheet) As Collection
+    Dim out As New Collection, ur As Range, rw As Range, c As Range, m As Variant
+    Set MergedAreas = out
+    Set ur = ws.UsedRange
+    m = ur.MergeCells
+    If VarType(m) = vbBoolean Then
+        If Not m Then Exit Function                 ' no merges at all
+    End If
+    For Each rw In ur.Rows
+        m = rw.MergeCells
+        If VarType(m) <> vbBoolean Or m Then        ' Null = some merged
+            For Each c In rw.Cells
+                If c.MergeCells Then
+                    If c.Address = c.MergeArea.Cells(1, 1).Address Then
+                        If Not InPivot(c) Then out.Add c.MergeArea
+                    End If
+                End If
+            Next c
+        End If
+    Next rw
+End Function
+
+Private Function MergedAreasTouching(ByVal sel As Object) As Collection
+    Dim out As New Collection, a As Variant
+    Set MergedAreasTouching = out
+    If TypeName(sel) <> "Range" Then Exit Function
+    For Each a In MergedAreas(sel.Worksheet)
+        If Not Intersect(a, sel) Is Nothing Then out.Add a
+    Next a
+End Function
+
+Private Function InPivot(ByVal c As Range) As Boolean
+    Dim pt As Object
+    On Error Resume Next
+    Set pt = c.PivotTable
+    InPivot = Not pt Is Nothing
+End Function
+
+' "   Also: Inputs 6, Summary 3" - merged areas on the other worksheets
+Private Function MergedElsewhere(ByVal ws As Worksheet) As String
+    Dim s As Worksheet, n As Long, shown As Long, more As Long, out As String
+    For Each s In ws.Parent.Worksheets
+        If Not s Is ws Then
+            n = MergedAreas(s).Count
+            If n > 0 Then
+                If shown < 4 Then
+                    out = out & IIf(shown > 0, ", ", "") & s.Name & " " & n
+                    shown = shown + 1
+                Else
+                    more = more + 1
+                End If
+            End If
+        End If
+    Next s
+    If shown > 0 Then MergedElsewhere = "   Also: " & out & IIf(more > 0, " +" & more & " more sheets", "")
+End Function
+
+Private Sub HighlightMerged(ByVal ws As Worksheet, ByVal areas As Collection)
+    Dim a As Variant, c As Range, clash As Boolean
+    Set MrgSaved = New Collection
+    Set MrgSheet = ws
+    Application.ScreenUpdating = False
+    For Each a In areas
+        For Each c In a.Cells
+            With c.Interior
+                MrgSaved.Add Array(c.Address, .ColorIndex = xlColorIndexNone, .Pattern, .Color, .TintAndShade, .PatternColor)
+            End With
+        Next c
+        With a.Cells(1, 1).Interior                 ' already this color? stripe it so it still shows
+            clash = (.ColorIndex <> xlColorIndexNone And .Pattern = xlSolid And .Color = cfgClrMerged)
+        End With
+        a.Interior.Color = cfgClrMerged
+        If clash Then a.Interior.Pattern = xlPatternLightUp: a.Interior.PatternColor = RGB(0, 0, 0)
+    Next a
+    Application.ScreenUpdating = True
+End Sub
+
+Private Function MergedHighlightOn(ByVal ws As Worksheet) As Boolean
+    On Error Resume Next                            ' the highlighted workbook may be closed
+    If MrgSaved Is Nothing Then Exit Function
+    If MrgSaved.Count = 0 Then Exit Function
+    MergedHighlightOn = (MrgSheet Is ws)
+End Function
+
+Private Sub RestoreMergedFills()
+    Dim e As Variant
+    If MrgSaved Is Nothing Then Exit Sub
+    On Error Resume Next                            ' sheet closed or protected since: nothing to restore
+    Application.ScreenUpdating = False
+    For Each e In MrgSaved
+        With MrgSheet.Range(e(0)).Interior
+            If e(1) Then
+                .ColorIndex = xlColorIndexNone
+            Else
+                .Pattern = e(2): .Color = e(3): .TintAndShade = e(4)
+                If e(2) <> xlSolid Then .PatternColor = e(5)
+            End If
+        End With
+    Next e
+    Application.ScreenUpdating = True
+    Set MrgSaved = Nothing: Set MrgSheet = Nothing
+End Sub
+
+' Test hook: how many cells have a fill saved for restoring
+Public Function MergedSavedCount() As Long
+    If Not MrgSaved Is Nothing Then MergedSavedCount = MrgSaved.Count
+End Function

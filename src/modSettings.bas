@@ -86,6 +86,7 @@ Public cfgClrCrossSheet As Long
 Public cfgClrExternal   As Long
 Public cfgClrZeroOK     As Long         ' Zero-check CF
 Public cfgClrZeroBad    As Long
+Public cfgClrMerged     As Long         ' Find Merged Cells highlight
 Public cfgHdrInsertFill As Long         ' Insert Headers / Variance Headers
 Public cfgHdrInsertFont As Long
 
@@ -478,7 +479,7 @@ Public Function PresetToText(ByVal data As Object) As String
         "NumberFormats|Ctrl+Shift+1", "CurrencyFormats|Ctrl+Shift+4", "PercentFormats|Ctrl+Shift+5", _
         "DateFormats|Ctrl+Shift+3", "OtherFormats|Ctrl+Shift+8", "TimestampFormats|Ctrl+Shift+N", _
         "Fonts|Ctrl+'", "Fills|Name | #color, none or stripe", "FontColors|Name | #color", _
-        "AutoColor|Ctrl+Alt+A", "ZeroCheck|Ctrl+Alt+Shift+Z", _
+        "AutoColor|Ctrl+Alt+A", "ZeroCheck|Ctrl+Alt+Shift+Z", "MergedCells|Ctrl+Alt+M highlights them, Ctrl+Alt+U fixes them", _
         "InputStyles|Name | fill | font | dotted border", "HeaderStyles|Name | fill | font  (always bold)", _
         "Headers|Insert Headers / Variance Headers", "TabColors|Name | #color or none", _
         "Borders|thin, none, medium, hairline, thick, double", "Formulas|Wrap IFERROR / ROUND", "UnitTags|comma-separated, in cycle order", _
@@ -538,6 +539,7 @@ Private Sub ReadAllSettings()
     cfgClrExternal = ColorSetting("AutoColor", "ExternalLink")
     cfgClrZeroOK = ColorSetting("ZeroCheck", "Zero")
     cfgClrZeroBad = ColorSetting("ZeroCheck", "NonZero")
+    cfgClrMerged = ColorSetting("MergedCells", "Highlight")
     cfgHdrInsertFill = ColorSetting("Headers", "InsertFill")
     cfgHdrInsertFont = ColorSetting("Headers", "InsertFont")
 

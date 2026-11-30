@@ -41,8 +41,8 @@ Private Const PAGE_H As Single = 350
 '==== Section lists ====
 Private Const FMT_SECS As String = "NumberFormats|CurrencyFormats|PercentFormats|DateFormats|OtherFormats|TimestampFormats"
 Private Const FMT_NAMES As String = "Number|Currency|Percent|Date|Other (A / B / F / x)|Timestamp"
-Private Const CLR_SECS As String = "Fills|FontColors|TabColors|InputStyles|HeaderStyles|AutoColor|ZeroCheck|Headers"
-Private Const CLR_NAMES As String = "Fill cycle|Font color cycle|Tab colors|Input styles|Header styles|Auto-Color convention|Zero-check colors|Inserted headers"
+Private Const CLR_SECS As String = "Fills|FontColors|TabColors|InputStyles|HeaderStyles|AutoColor|ZeroCheck|Headers|MergedCells"
+Private Const CLR_NAMES As String = "Fill cycle|Font color cycle|Tab colors|Input styles|Header styles|Auto-Color convention|Zero-check colors|Inserted headers|Merged-cell highlight"
 Private Const BORDER_STEPS As String = "thin|medium|thick|hairline|double|none"
 
 '==== Theme colors (set in InitTheme) ====
@@ -817,6 +817,7 @@ Private Function ClrFixedKeys() As Variant
                                      "ExternalLink|Links to other files")
         Case 6: ClrFixedKeys = Array("Zero|Check = 0  (balanced)", "NonZero|Check <> 0  (out)")
         Case 7: ClrFixedKeys = Array("InsertFill|Header fill", "InsertFont|Header font")
+        Case 8: ClrFixedKeys = Array("Highlight|Find Merged Cells highlight")
     End Select
 End Function
 
@@ -972,7 +973,7 @@ Private Sub ColorPreview()
     Call HexToColor(Ctl("hex:0").Text, c0): Call HexToColor(Ctl("hex:1").Text, c1)
     Call HexToColor(Ctl("hex:2").Text, c2)
     Select Case ClrKind()
-        Case 0, 2, 6                                    ' fill-type colors
+        Case 0, 2, 6, 8                                 ' fill-type colors
             If h0 = "stripe" Then
                 lbl.BackColor = RGB(230, 230, 230)
             ElseIf h0 <> "none" Then
