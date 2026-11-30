@@ -22,6 +22,7 @@ Option Explicit
 '
 ' Public entry points:
 '   Q01 - RunCmd                    Q02 - UiMsg / UiInput / UiPick
+'   Q06 - ShowCommandPalette (command search) + recent commands
 '   Q03 - UiOpenFile / UiSaveFile   Q04 - WorkCells / ConfirmBig / RefFrom
 '   Q05 - UiTestMode (tests)
 '==============================================================================
@@ -48,6 +49,7 @@ Public Sub RunCmd(ByVal cmd As String)
     Select Case cmd
         '---- Core / Settings
         Case "ShowSettings":                  ShowSettings
+        Case "ShowCommandPalette":            ShowCommandPalette
         Case "TogglePerformanceMode":         TogglePerformanceMode
         Case "PerfSave":                      PerfSave           ' Ctrl+S / Shift+F12 while Performance Mode is on
         Case "PerfSaveAs":                    PerfSaveAs         ' F12 while Performance Mode is on
@@ -312,6 +314,75 @@ Public Function NumText(ByVal v As Double) As String
     NumText = Trim$(Str$(v))
     If Left$(NumText, 1) = "." Then NumText = "0" & NumText
     If Left$(NumText, 2) = "-." Then NumText = "-0" & Mid$(NumText, 2)
+End Function
+
+'------------------------------------------------------------------------------
+' Q06 - ShowCommandPalette  (Ctrl+Alt+Shift+Q)
+'     The window only picks; the pick then runs here through RunCmd, after
+'     the window is gone - so commands that ask for a cell work normally.
+'     Recent picks are kept in settings.ini [Palette] Recent.
+'------------------------------------------------------------------------------
+Public Sub ShowCommandPalette()
+    Dim f As frmPalette, pick As String
+    EnsureSettings
+    Set f = New frmPalette
+    If TestMode Then Unload f: Exit Sub             ' tests: build it, never block on it
+    f.Show                                          ' modal; Enter / Esc hide it
+    pick = f.Chosen
+    Unload f
+    If Len(pick) = 0 Then Exit Sub
+    RememberCommand pick
+    RunCmd pick
+End Sub
+
+' Most recent first (an empty array when there are none)
+Public Function RecentCommands() As Variant
+    Dim s As String
+    s = AppSetting("Palette", "Recent", "")
+    If Len(s) = 0 Then RecentCommands = Array() Else RecentCommands = Split(s, ",")
+End Function
+
+Public Sub RememberCommand(ByVal macro As String)
+    Dim old As Variant, out As String, i As Long, n As Long
+    old = RecentCommands()
+    out = macro: n = 1
+    For i = 0 To UBound(old)
+        If n >= 6 Then Exit For
+        If StrComp(old(i), macro, vbTextCompare) <> 0 And IsCommand(old(i)) Then
+            out = out & "," & old(i): n = n + 1
+        End If
+    Next i
+    SetAppSetting "Palette", "Recent", out
+End Sub
+
+' Test hook: the top results for a search ("" = recent first), comma-separated
+Public Function PaletteProbe(ByVal q As String) As String
+    Dim f As frmPalette
+    EnsureSettings
+    Set f = New frmPalette
+    PaletteProbe = f.Probe(q)
+    Unload f
+End Function
+
+' Test hook - open the window with a search typed, without blocking (screenshots)
+Public Sub DemoPalette(ByVal q As String)
+    Dim f As Object
+    EnsureSettings
+    For Each f In VBA.UserForms: Unload f: Next f
+    If q = "__close" Then Exit Sub
+    Set f = New frmPalette
+    f.SetQuery q
+    f.Show vbModeless
+End Sub
+
+' Test hook: the shortcut shown on row 1 for a search
+Public Function PaletteProbeKey(ByVal q As String) As String
+    Dim f As frmPalette
+    EnsureSettings
+    Set f = New frmPalette
+    f.Probe q
+    PaletteProbeKey = f.ProbeKeyAt(0)
+    Unload f
 End Function
 
 '------------------------------------------------------------------------------

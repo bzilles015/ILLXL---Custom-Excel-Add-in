@@ -320,6 +320,23 @@ try {
 
     Check "Back to Nexcess: no warnings" ((RunV "SettingsWarnings") -eq '') (RunV "SettingsWarnings")
 
+    # =========================== COMMAND SEARCH ===============================
+    function Top($q) { ([string](RunV "PaletteProbe" $q)).Split(',')[0] }
+    Check "Search: 'sum bar' -> Sum Bar"            ((Top "sum bar") -eq "ApplySumBar") (RunV "PaletteProbe" "sum bar")
+    Check "Search: 'cagr' -> Insert CAGR"           ((Top "cagr") -eq "InsertCAGR") (RunV "PaletteProbe" "cagr")
+    Check "Search: 'perf' -> Performance Mode"      ((Top "perf") -eq "TogglePerformanceMode") (RunV "PaletteProbe" "perf")
+    Check "Search: 'iferror' finds the wrap"        ((Top "iferror") -eq "ToggleIfError") (RunV "PaletteProbe" "iferror")
+    Check "Search: two words both must match"       ((Top "border top") -eq "BorderTop") (RunV "PaletteProbe" "border top")
+    Check "Search: no match -> empty"               ((RunV "PaletteProbe" "zzqx") -eq "") (RunV "PaletteProbe" "zzqx")
+    Check "Search: never lists itself"              ((RunV "PaletteProbe" "command search") -notmatch 'ShowCommandPalette') (RunV "PaletteProbe" "command search")
+    Check "Search: shows the preset's shortcut"     ((RunV "PaletteProbeKey" "cagr") -eq "Ctrl+Alt+Shift+C") (RunV "PaletteProbeKey" "cagr")
+    [void]$xl.Run($tag + "RememberCommand", "ApplySumBar"); [void]$xl.Run($tag + "RememberCommand", "InsertCAGR")
+    Check "Search: recent first, newest on top"     ((RunV "PaletteProbe" "") -like "InsertCAGR,ApplySumBar,*") (RunV "PaletteProbe" "")
+    Check "Search: recent kept in settings.ini"     ((Get-Content "$root\settings.ini" -Raw) -match 'Recent=InsertCAGR,ApplySumBar')
+    [void]$xl.Run($tag + "RunCmd", "ShowCommandPalette")
+    Check "Search: window opens without error"      ((RunV "UiLastError") -eq "") (RunV "UiLastError")
+    Check "Search: Ctrl+Alt+Shift+Q bound"          ((RunV "ScreentipFor" "ShowCommandPalette") -match 'Ctrl\+Alt\+Shift\+Q') (RunV "ScreentipFor" "ShowCommandPalette")
+
     $wb.Close($false)
 } catch {
     "ERROR: $($_.Exception.Message)"; $script:fail++

@@ -24,6 +24,8 @@
             <button id="btnPresetSettings" label="Manage presets..." imageMso="FormatCellsDialog"
                     tag="ShowSettings" onAction="Rib_Action"/>
           </gallery>
+          <button id="btnPalette" label="Commands" size="large" imageMso="FindDialog" getSupertip="Rib_Supertip" tag="ShowCommandPalette"
+                  onAction="Rib_Action" getScreentip="Rib_Screentip"/>
           <toggleButton id="btnPerf" label="Performance Mode" size="large" image="perf_L" getSupertip="Rib_Supertip" tag="TogglePerformanceMode"
                   onAction="Rib_Toggle" getPressed="Rib_Pressed" getScreentip="Rib_Screentip"/>
         </group>

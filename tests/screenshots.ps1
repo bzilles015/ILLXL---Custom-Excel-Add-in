@@ -33,6 +33,22 @@ try {
         "saved $out\$p.png"
     }
     [void]$xl.Run($tag + 'DemoSettings', '__close')
+    # Command search: empty (recent first) and with a search typed
+    [void]$xl.Run($tag + 'RememberCommand', 'ApplySumBar'); [void]$xl.Run($tag + 'RememberCommand', 'CycleNumberFormat')
+    foreach ($q in '', 'bor') {
+        [void]$xl.Run($tag + 'DemoPalette', $q)
+        Start-Sleep -Milliseconds 700
+        $h = [W.U]::FindWindow('ThunderDFrame', 'ILLXL - Commands')
+        if ($h -eq [IntPtr]::Zero) { "no command search window"; continue }
+        $r = New-Object W.U+RECT; [void][W.U]::GetWindowRect($h, [ref]$r)
+        $bmp = New-Object Drawing.Bitmap ($r.R - $r.L), ($r.B - $r.T)
+        $g = [Drawing.Graphics]::FromImage($bmp); $dc = $g.GetHdc()
+        [void][W.U]::PrintWindow($h, $dc, 2); $g.ReleaseHdc($dc); $g.Dispose()
+        $name = if ($q) { "palette-$q" } else { 'palette' }
+        $bmp.Save("$out\$name.png"); $bmp.Dispose()
+        "saved $out\$name.png"
+    }
+    [void]$xl.Run($tag + 'DemoPalette', '__close')
 } finally {
     try { foreach ($f in @($xl.VBE)) {} ; $ai.Close($false); $xl.Quit() } catch {}
     [void][Runtime.InteropServices.Marshal]::ReleaseComObject($xl); $xl = $null; [GC]::Collect(); [GC]::WaitForPendingFinalizers()

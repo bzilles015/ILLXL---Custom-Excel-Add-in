@@ -123,6 +123,8 @@ Private Sub LoadCatalog()
     '==== modSettings / modCore (Cxx) =========================================
     Cmd "ShowSettings", "Core", "ILLXL Settings / Presets", _
         "Open the Settings window: presets, cycles, colors, fonts, tags and shortcut keys."
+    Cmd "ShowCommandPalette", "Core", "Command Search", _
+        "Type part of a command's name and press Enter to run it. Every command is listed with its shortcut."
     Cmd "TogglePerformanceMode", "Core", "Toggle Performance Mode", _
         "Manual calc, events and conditional formatting off for heavy formatting. Press again to switch back. Ctrl+S saves with your normal calc setting; turns itself off if the model is closed."
     Cmd "MakeRefsAbsolute", "Core", "Make References Absolute", _
