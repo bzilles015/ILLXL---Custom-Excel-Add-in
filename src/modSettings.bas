@@ -820,7 +820,7 @@ Public Sub FlashStatus(ByVal msg As String)
 End Sub
 
 Public Sub ClearStatus()
-    Application.StatusBar = False
+    If IsPerfMode() Then Application.StatusBar = PerfStatusText() Else Application.StatusBar = False
 End Sub
 
 '==============================================================================

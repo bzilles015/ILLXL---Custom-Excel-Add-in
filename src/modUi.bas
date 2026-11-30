@@ -49,6 +49,8 @@ Public Sub RunCmd(ByVal cmd As String)
         '---- Core / Settings
         Case "ShowSettings":                  ShowSettings
         Case "TogglePerformanceMode":         TogglePerformanceMode
+        Case "PerfSave":                      PerfSave           ' Ctrl+S / Shift+F12 while Performance Mode is on
+        Case "PerfSaveAs":                    PerfSaveAs         ' F12 while Performance Mode is on
         Case "MakeRefsAbsolute":              MakeRefsAbsolute
         Case "MakeRefsRelative":              MakeRefsRelative
         Case "GoToNextBlank":                 GoToNextBlank

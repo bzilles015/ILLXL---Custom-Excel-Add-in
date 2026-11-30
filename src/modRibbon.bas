@@ -41,6 +41,12 @@ Public Sub RefreshRibbon()
     If Not Rib Is Nothing Then Rib.Invalidate
 End Sub
 
+' Re-read one control (e.g. the Performance Mode button's pressed state)
+Public Sub RefreshRibbonControl(ByVal id As String)
+    On Error Resume Next
+    If Not Rib Is Nothing Then Rib.InvalidateControl id
+End Sub
+
 Public Function RibbonLoaded() As Boolean            ' test hook
     RibbonLoaded = Not Rib Is Nothing
 End Function
@@ -55,6 +61,19 @@ End Sub
 '------------------------------------------------------------------------------
 Public Sub Rib_Action(control As IRibbonControl)
     RunCmd control.Tag                              ' modUi: one safe path for every command
+End Sub
+
+' Toggle buttons (Performance Mode): pressed while it's on
+Public Sub Rib_Toggle(control As IRibbonControl, pressed As Boolean)
+    RunCmd control.Tag
+    RefreshRibbonControl control.Id                 ' re-read the real state (e.g. it failed)
+End Sub
+
+Public Sub Rib_Pressed(control As IRibbonControl, ByRef returnedVal)
+    Select Case control.Tag
+        Case "TogglePerformanceMode": returnedVal = IsPerfMode()
+        Case Else:                    returnedVal = False
+    End Select
 End Sub
 
 Public Sub Rib_Screentip(control As IRibbonControl, ByRef returnedVal)

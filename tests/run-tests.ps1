@@ -137,6 +137,62 @@ try {
     Check "PerfMode OFF: CF calc back on"  ($s1.EnableFormatConditionsCalculation)
     Check "PerfMode OFF: automatic calc"   ($xl.Calculation -eq -4105)
 
+    # a sheet renamed while it's on still gets CF calc back; status bar shows it
+    Run "TogglePerformanceMode"; $old = $s2.Name; $s2.Name = "Renamed"
+    Check "PerfMode ON: status bar line"   ([string]$xl.StatusBar -like "ILLXL Performance Mode ON*") ([string]$xl.StatusBar)
+    Check "PerfMode ON: IsPerfMode"        ([bool](RunV "IsPerfMode"))
+    Run "TogglePerformanceMode"; $s2.Name = $old
+    Check "PerfMode OFF: renamed sheet CF back on" ($s2.EnableFormatConditionsCalculation)
+    Check "PerfMode OFF: status bar cleared" ($xl.StatusBar -eq $false) ([string]$xl.StatusBar)
+    Check "PerfMode OFF: not on"           (-not [bool](RunV "IsPerfMode"))
+
+    # Saves while it's on go out in normal calc, then it's manual again
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    function ZipText($f, $entry) {
+        $c = "$f.read.zip"; [IO.File]::Copy($f, $c, $true); $z = [IO.Compression.ZipFile]::OpenRead($c)
+        try { (New-Object IO.StreamReader(($z.Entries | Where-Object FullName -eq $entry).Open())).ReadToEnd() } finally { $z.Dispose() }
+    }
+    function NewPerfBook {
+        $b = $xl.Workbooks.Add(); $b.Activate()
+        $f = Join-Path $env:TEMP ("illxl_perf_" + [guid]::NewGuid().ToString('N').Substring(0, 8) + ".xlsx")
+        $b.SaveAs($f, 51); return $b, $f
+    }
+
+    # a) Ctrl+S (PerfSave) saves in normal calc, stays marked saved; a save made
+    #    another way (ribbon button) is flagged on the next check
+    $pwb, $pf = NewPerfBook
+    Run "TogglePerformanceMode"
+    Check "PerfMode ON: events off"                (-not $xl.EnableEvents)
+    $pwb.Worksheets(1).Range("A1").Value2 = 42; [void]$xl.Run($tag + "RunCmd", "PerfSave")
+    Check "PerfSave: no error"                     (((RunV "UiLastError") -eq "") -and ((RunV "PerfLastSaveError") -eq "")) ((RunV "UiLastError") + (RunV "PerfLastSaveError"))
+    Check "PerfSave: manual again after"           ($xl.Calculation -eq -4135)
+    Check "PerfSave: stays marked saved"           ($pwb.Saved)
+    Check "PerfSave: status says so"               ([string]$xl.StatusBar -like "*saved with your normal calc*") ([string]$xl.StatusBar)
+    Check "PerfSave: file not saved as manual calc" ((ZipText $pf 'xl/workbook.xml') -notmatch 'calcMode="manual"')
+    Check "PerfSave: edit is in the saved file"    ((ZipText $pf 'xl/worksheets/sheet1.xml') -match '<v>42</v>')
+    Run "PerfTick"
+    Check "PerfTick: own save not flagged"         ([string]$xl.StatusBar -notlike "*MANUAL CALC*") ([string]$xl.StatusBar)
+    $pwb.Worksheets(1).Range("A2").Value2 = 1; Run "PerfTick"           # tick sees it unsaved...
+    $pwb.Save(); Run "PerfTick"                                         # ...then saved behind our back
+    Check "PerfTick: unseen save flagged"          ([string]$xl.StatusBar -like "*SAVED IN MANUAL CALC*") ([string]$xl.StatusBar)
+    Run "TogglePerformanceMode"
+    Check "PerfMode OFF: events back on"           ($xl.EnableEvents)
+    $pwb.Close($false)
+    Remove-Item "$pf*" -Force -EA SilentlyContinue
+
+    # c) the model is closed while it's on -> the next check turns it off
+    $pwb = $xl.Workbooks.Add(); $pwb.Activate()
+    Run "TogglePerformanceMode"; $pwb.Close($false); Run "PerfTick"
+    Check "PerfTick: model closed -> turned off"   ((-not [bool](RunV "IsPerfMode")) -and $xl.Calculation -eq -4105)
+
+    # d) ILLXL commands can be undone while it's on
+    $wb.Activate(); Run "TogglePerformanceMode"
+    Sel $s1 "K1"; $before = $s1.Range("K1").Interior.ColorIndex
+    Run "CycleFill"; Run "UndoLastAction"
+    Check "PerfMode ON: Ctrl+Z undoes an ILLXL command" ($s1.Range("K1").Interior.ColorIndex -eq $before) $s1.Range("K1").Interior.ColorIndex
+    Run "TogglePerformanceMode"
+    Check "PerfMode OFF: title bar back to normal" ($xl.Caption -notmatch 'PERFORMANCE') $xl.Caption
+
     # --- 7/8) Load / unload run cleanly ----------------------------------------
     $ok = $true; try { Run "Auto_Open"; Run "Auto_Close" } catch { $ok = $false; $_.Exception.Message }
     Check "Auto_Open / Auto_Close run" $ok

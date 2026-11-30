@@ -183,7 +183,7 @@ def build_html(preset):
       <li><b>Cycles</b> - press a cycle key again for the next step; it starts over when you select different cells. The ribbon dropdowns jump straight to any step.</li>
       <li><b>Undo</b> - Ctrl+Z undoes any ILLXL command (values, formulas and formatting) for selections up to 5,000 cells.</li>
       <li><b>Whole columns</b> - selecting a whole column works on the rows you actually use, so it is instant.</li>
-      <li><b>Performance Mode</b> - manual calc, events and conditional formatting off for heavy formatting. Undo is off while it is on.</li>
+      <li><b>Performance Mode</b> - manual calc, events and conditional formatting off for heavy formatting. Ctrl+S saves with your normal calc setting, and it turns itself off if the model is closed.</li>
       <li><b>Presets</b> - switch everything (formats, colors, keys) in one click from the ribbon or Settings. Share one by exporting its .ini file.</li>
       <li><b>Keys switched off</b> - {html.escape(ini.get('General', {}).get('DisabledKeys', ''))} (hit by accident far more often than on purpose).</li>
     </ul></section>

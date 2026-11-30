@@ -124,7 +124,7 @@ Private Sub LoadCatalog()
     Cmd "ShowSettings", "Core", "ILLXL Settings / Presets", _
         "Open the Settings window: presets, cycles, colors, fonts, tags and shortcut keys."
     Cmd "TogglePerformanceMode", "Core", "Toggle Performance Mode", _
-        "Manual calc, events and conditional formatting off for heavy formatting. Press again to switch back. Undo is off while it is on."
+        "Manual calc, events and conditional formatting off for heavy formatting. Press again to switch back. Ctrl+S saves with your normal calc setting; turns itself off if the model is closed."
     Cmd "MakeRefsAbsolute", "Core", "Make References Absolute", _
         "Turn A1 into $A$1 in every formula in the selection."
     Cmd "MakeRefsRelative", "Core", "Make References Relative", _
