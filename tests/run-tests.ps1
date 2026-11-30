@@ -216,6 +216,12 @@ try {
     $s1.Range("S1").Value2 = 1234
     Sel $s1 "S1"; Run "CycleNumberFormat"
     Check "Nexcess: number format step 1" ($s1.Range("S1").NumberFormat -eq '_(* #,##0_);_(* (#,##0);_(* "-"_);_(@_)') $s1.Range("S1").NumberFormat
+    Check "Status: number format step shown"  ([string]$xl.StatusBar -like "ILLXL  Number Format  1/*1,234*") ([string]$xl.StatusBar)
+    Run "CycleNumberFormat"
+    Check "Status: next press shows step 2"   ([string]$xl.StatusBar -like "ILLXL  Number Format  2/*") ([string]$xl.StatusBar)
+    Run "ClearStatusTimed"                                              # an early timer must not wipe it
+    Check "Status: early timer keeps message" ([string]$xl.StatusBar -like "ILLXL  Number Format  2/*") ([string]$xl.StatusBar)
+    Run "ClearStatus"
     Run "AutoColorSelection"
     Check "Nexcess: hardcode soft blue" ($s1.Range("S1").Font.Color -eq 12611584) $s1.Range("S1").Font.Color
 
@@ -269,12 +275,14 @@ try {
     $s1.Range("U3").Value2 = "Revenue"
     Sel $s1 "U3"; Run "CycleUnitTag_Value_Uniform"; Run "CycleUnitTag_Value_Uniform"
     Check "UnitTag: cycles [#] -> [%]" ($s1.Range("U3").Value2 -eq "Revenue [%]") $s1.Range("U3").Value2
+    Check "Status: unit tag step shown"       (([string]$xl.StatusBar -like "ILLXL  Unit tag  2/*") -and ([string]$xl.StatusBar).EndsWith("[%]")) ([string]$xl.StatusBar)
     Run "RemoveUnitTag"
     Check "UnitTag: removed" ($s1.Range("U3").Value2 -eq "Revenue") $s1.Range("U3").Value2
     Sel $s1 "U5"; Run "BorderBottom"
     $b1 = $s1.Range("U5").Borders(9).Weight; Run "BorderBottom"; $b2 = $s1.Range("U5").Borders(9).LineStyle; Run "BorderBottom"
     $b3 = $s1.Range("U5").Borders(9).Weight
     Check "Border cycle: thin > none > medium" (($b1 -eq 2) -and ($b2 -eq -4142) -and ($b3 -eq -4138)) "$b1 / $b2 / $b3"
+    Check "Status: border step named"         ([string]$xl.StatusBar -like "ILLXL  * border  3/*medium") ([string]$xl.StatusBar)
     Sel $s1 "U7"; Run "ApplyInputNexcess"
     Check "ApplyInputNexcess by name" ($s1.Range("U7").Interior.Color -eq 13434879) $s1.Range("U7").Interior.Color
 

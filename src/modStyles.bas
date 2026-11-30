@@ -139,6 +139,7 @@ Sub CycleFont()
     On Error GoTo 0
 
     FontCycleIndex = FontCycleIndex + 1
+    CycleStatus "Font", ni, UBound(cfgFonts) + 1, Selection.Cells(1, 1).Font.Name
     LogAction "FontCyc" & (ni + 1), PrevFontAddress
     RegisterUndo "Font Cycle"
 End Sub
@@ -156,6 +157,7 @@ Sub CycleFill()
     ni = FillCycleIndex Mod (UBound(cfgFills) + 1)
     PaintFill ni
     FillCycleIndex = FillCycleIndex + 1
+    CycleStatus "Fill", ni, UBound(cfgFills) + 1, cfgFills(ni).Name
     LogAction "FillCyc" & (ni + 1), PrevFillAddress
     RegisterUndo "Fill Cycle"
 End Sub
@@ -196,6 +198,7 @@ Sub CycleTextCase()
         For Each c In txt.Cells: c.Value = VBA.StrConv(c.Value, modes(ni)): Next c
     End If
     TextCaseIndex = TextCaseIndex + 1
+    CycleStatus "Text case", ni, UBound(modes) + 1, Choose(ni + 1, "Title Case", "lower case", "UPPER CASE")
     LogAction "TextCase" & (ni + 1), PrevTextAddress
     RegisterUndo "Text Case"
 End Sub
@@ -212,6 +215,7 @@ Sub CycleFontColor()
     ni = FontColorCycleIndex Mod (UBound(cfgFontColors) + 1)
     Selection.Font.Color = cfgFontColors(ni).Color
     FontColorCycleIndex = FontColorCycleIndex + 1
+    CycleStatus "Font color", ni, UBound(cfgFontColors) + 1, cfgFontColors(ni).Name
     LogAction "FontColorCyc" & (ni + 1), PrevFontColorAddress
     RegisterUndo "Font Color Cycle"
 End Sub
@@ -257,6 +261,8 @@ Sub CycleInputStyle()
     If Selection.Address(False, False) <> prev Then idx = 0
     prev = Selection.Address(False, False)
     ApplyInputStyle Selection, cfgInputStyles(idx Mod (UBound(cfgInputStyles) + 1))
+    CycleStatus "Input style", idx Mod (UBound(cfgInputStyles) + 1), UBound(cfgInputStyles) + 1, _
+                cfgInputStyles(idx Mod (UBound(cfgInputStyles) + 1)).Name
     idx = idx + 1
     LogAction "InputStyle", prev
     RegisterUndo "Input Style"
@@ -362,6 +368,7 @@ Sub CycleHeaderStyle()
     prev = Selection.Address(False, False)
     With cfgHeaderStyles(idx Mod (UBound(cfgHeaderStyles) + 1))
         ApplyHeaderStyle Selection, .Fill, .Font
+        CycleStatus "Header style", idx Mod (UBound(cfgHeaderStyles) + 1), UBound(cfgHeaderStyles) + 1, .Name
     End With
     idx = idx + 1
     LogAction "HeaderStyle", prev
@@ -517,6 +524,7 @@ Sub InsertStaticNow()
     fmt = cfgStampFormats(idx Mod (UBound(cfgStampFormats) + 1))
     tgt.Value = Now                                     ' one write for the whole range
     tgt.NumberFormat = fmt
+    CycleStatus "Timestamp", idx Mod (UBound(cfgStampFormats) + 1), UBound(cfgStampFormats) + 1, FormatDetail(fmt)
 
     idx = idx + 1
     LogAction "InsertNow:" & fmt, Selection.Address(False, False)
@@ -600,6 +608,8 @@ Sub CycleTabColor()
     prev = ActiveSheet.Name
 
     PaintTab idx Mod (UBound(cfgTabColors) + 1)
+    CycleStatus "Tab color", idx Mod (UBound(cfgTabColors) + 1), UBound(cfgTabColors) + 1, _
+                cfgTabColors(idx Mod (UBound(cfgTabColors) + 1)).Name
     idx = idx + 1
     RegisterUndo "Tab Color"
 End Sub

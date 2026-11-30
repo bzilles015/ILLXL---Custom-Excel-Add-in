@@ -71,6 +71,7 @@ Public cfgHeaderPrompt  As String
 Public cfgIfErrorValue  As String      ' ToggleIfError fallback, e.g. 0  ""  NA()
 Public cfgRoundDigits   As String      ' ToggleRound digits
 Public cfgSendZoom      As String      ' SendReady zoom % ("" = leave each sheet's zoom)
+Private StatusUntil     As Date        ' when the latest FlashStatus message expires
 
 Public cfgFills()        As ColorItem
 Public cfgFontColors()   As ColorItem
@@ -816,7 +817,14 @@ End Function
 
 Public Sub FlashStatus(ByVal msg As String)
     Application.StatusBar = msg
-    Application.OnTime Now + TimeSerial(0, 0, 4), "'" & ThisWorkbook.Name & "'!ClearStatus"
+    StatusUntil = Now + TimeSerial(0, 0, 4)
+    Application.OnTime StatusUntil, "'" & ThisWorkbook.Name & "'!ClearStatusTimed"
+End Sub
+
+' The timer from an older message must not wipe a newer one (quick key presses)
+Public Sub ClearStatusTimed()
+    If Now + TimeSerial(0, 0, 1) < StatusUntil Then Exit Sub
+    ClearStatus
 End Sub
 
 Public Sub ClearStatus()

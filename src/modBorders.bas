@@ -50,9 +50,23 @@ Private Sub CycleBorder(ByVal edge As XlBordersIndex, _
     End With
 
     index = index + 1
+    CycleStatus edgeName & " border", idx, UBound(cfgBorderSteps) + 1, BorderStepName(w)
     LogAction "Bdr" & edgeName & "Cyc" & (idx + 1), prevAddr
     RegisterUndo edgeName & " Border"
 End Sub
+
+' Plain name of a border step, for the status bar
+Private Function BorderStepName(ByVal w As Long) As String
+    Select Case w
+        Case BDR_NONE:   BorderStepName = "none"
+        Case BDR_DOUBLE: BorderStepName = "double"
+        Case xlHairline: BorderStepName = "hairline"
+        Case xlThin:     BorderStepName = "thin"
+        Case xlMedium:   BorderStepName = "medium"
+        Case xlThick:    BorderStepName = "thick"
+        Case Else:       BorderStepName = CStr(w)
+    End Select
+End Function
 
 '------------------------------------------------------------------------------
 ' B01 – BorderTop  (Ctrl+Alt+Shift+Up)

@@ -144,6 +144,7 @@ Private Sub ApplyUniformTagCycle(ByVal tags As Variant, ByVal actionName As Stri
     Next c
     
     Application.ScreenUpdating = True
+    CycleStatus "Unit tag", FindTagIndex(nextTag, tags) - LBound(tags), n, nextTag
     LogAction actionName & ":" & nextTag, Selection.Address(False, False)
     RegisterUndo "Cycle Unit Tag (Uniform)"
 End Sub

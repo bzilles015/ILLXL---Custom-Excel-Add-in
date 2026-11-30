@@ -222,6 +222,34 @@ Private Sub Keep(ByVal v As Variant)
 End Sub
 
 '------------------------------------------------------------------------------
+' Q02b - CycleStatus - where a cycle landed, in the status bar
+'     "ILLXL  Number format 3/5   1,234.6   #,##0.0"
+'     step is 0-based; detail is the step's name, format or tag.
+'------------------------------------------------------------------------------
+Public Sub CycleStatus(ByVal what As String, ByVal stepIndex As Long, ByVal stepCount As Long, _
+                       Optional ByVal detail As String = "")
+    Dim msg As String
+    msg = "ILLXL  " & what & "  " & (stepIndex + 1) & "/" & stepCount
+    If Len(detail) > 0 Then msg = msg & "   " & detail
+    FlashStatus msg
+End Sub
+
+' A format step for the status bar: how the active cell's number looks in it,
+' then the format code (shortened if long)
+Public Function FormatDetail(ByVal fmt As String) As String
+    Dim v As Variant, code As String
+    code = fmt
+    If Len(code) > 45 Then code = Left$(code, 42) & "..."
+    On Error Resume Next
+    v = ActiveCell.Value2
+    If Not IsEmpty(v) And Not IsError(v) And VarType(v) <> vbString And VarType(v) <> vbBoolean Then
+        FormatDetail = Trim$(Application.WorksheetFunction.Text(v, fmt))
+        If Len(FormatDetail) > 0 Then FormatDetail = FormatDetail & "      " & code: Exit Function
+    End If
+    FormatDetail = code
+End Function
+
+'------------------------------------------------------------------------------
 ' Q03 - File dialogs (False when cancelled)
 '------------------------------------------------------------------------------
 Public Function UiOpenFile(ByVal filter As String, ByVal title As String) As Variant

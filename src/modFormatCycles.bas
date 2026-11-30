@@ -96,6 +96,7 @@ Private Sub ApplyFormatCycle(ByVal which As String, ByRef index As Integer, ByRe
     ni = index Mod (UBound(fmts) + 1)
     Selection.NumberFormat = fmts(ni)
     index = index + 1
+    CycleStatus undoName, ni, UBound(fmts) + 1, FormatDetail(CStr(fmts(ni)))
     LogAction logName & (ni + 1), prevAddr
     RegisterUndo undoName
 End Sub
