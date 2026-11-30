@@ -337,6 +337,28 @@ try {
     Check "Search: window opens without error"      ((RunV "UiLastError") -eq "") (RunV "UiLastError")
     Check "Search: Ctrl+Alt+Shift+Q bound"          ((RunV "ScreentipFor" "ShowCommandPalette") -match 'Ctrl\+Alt\+Shift\+Q') (RunV "ScreentipFor" "ShowCommandPalette")
 
+    # =========================== USAGE LOG ====================================
+    $ulog = "$root\usage.csv"; Remove-Item $ulog -EA SilentlyContinue
+    function Cmd($c) { [void]$xl.Run($tag + "RunCmd", $c) }
+    $s1.Range("AA1").Value2 = 1234
+    Sel $s1 "AA1"; Cmd "CycleNumberFormat"; Cmd "CycleNumberFormat"; Cmd "UndoLastAction"
+    [void]$xl.Run($tag + "UiAnswer", "cancel"); Sel $s1 "AA3"; Cmd "InsertCAGR"
+    Cmd "NoSuchCommand"
+    $u = @(Import-Csv $ulog)
+    Check "Usage: one row per command"             ($u.Count -eq 5) ($u | Out-String)
+    Check "Usage: columns"                         (((Get-Content $ulog -TotalCount 1) -eq 'timestamp,command,step,cells,ms,popups,first_popup,via,detail,error'))
+    Check "Usage: cycle step recorded"             (($u[0].step -like '1/*') -and ($u[1].step -like '2/*')) "$($u[0].step) / $($u[1].step)"
+    Check "Usage: cells + detail recorded"         (($u[0].cells -eq '1') -and ($u[0].detail -ne '')) "$($u[0].cells) / $($u[0].detail)"
+    Check "Usage: dialog counted with its text"    (($u[3].command -eq 'InsertCAGR') -and ($u[3].popups -eq '1') -and ($u[3].first_popup -like '*BEGINNING*')) ($u[3] | Out-String)
+    Check "Usage: error recorded"                  ($u[4].error -like '*not an ILLXL command*') $u[4].error
+    $rep = & python -I "$PSScriptRoot\..\tools\usage-report.py" $ulog | Out-String
+    Check "Usage report: undo after a cycle counted" ($rep -match 'CycleNumberFormat\s+2\s+1\s') $rep
+    [void]$xl.Run($tag + "SetAppSetting", "General", "UsageLog", "0")
+    Cmd "CycleNumberFormat"
+    Check "Usage: UsageLog=0 turns it off"         (@(Import-Csv $ulog).Count -eq 5)
+    [void]$xl.Run($tag + "SetAppSetting", "General", "UsageLog", "1")
+    Check "Usage: no hidden log sheet in the add-in" (@($ai.Worksheets | Where-Object Name -eq 'AddInLog').Count -eq 0)
+
     $wb.Close($false)
 } catch {
     "ERROR: $($_.Exception.Message)"; $script:fail++

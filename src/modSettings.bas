@@ -884,7 +884,7 @@ Private Function ReadActivePreset() As String
 End Function
 
 ' settings.ini - ILLXL's own settings (not part of any preset):
-'   [General] ActivePreset, CheckForUpdates      [Update] Checked, Latest
+'   [General] ActivePreset, CheckForUpdates, UsageLog      [Update] Checked, Latest
 Public Function AppSetting(ByVal sec As String, ByVal key As String, ByVal fallback As String) As String
     Dim path As String
     path = RootDir() & "\settings.ini"
@@ -899,7 +899,13 @@ Public Sub SetAppSetting(ByVal sec As String, ByVal key As String, ByVal value A
     If Len(Dir$(path)) > 0 Then Set data = ParseIni(ReadUtf8(path)) Else Set data = NewDict()
     IniSet data, sec, key, value
     WriteUtf8 path, "; ILLXL's own settings - presets live in the presets folder" & vbLf & PresetBody(data)
+    UsageLogReset                                   ' UsageLog may have changed
 End Sub
+
+' usage.csv - one row per command (modUi Q07)
+Public Function UsageLogPath() As String
+    UsageLogPath = RootDir() & "\usage.csv"
+End Function
 
 Private Function ReadUtf8(ByVal path As String) As String
     With CreateObject("ADODB.Stream")

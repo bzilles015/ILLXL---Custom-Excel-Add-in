@@ -32,7 +32,6 @@ Option Explicit
 '==== Constants ====
 Public Const ILLXL_VERSION As String = "dev"           ' stamped by build.ps1 (-Version)
 Private Const MAX_UNDO_CELLS As Long = 5000
-Private Const LOG_ROTATION_THRESHOLD As Long = 10000
 Private Const UNDO_SHEET As String = "_Undo"           ' scratch sheet inside the add-in
 Private Const PERF_CAPTION As String = "Excel [PERFORMANCE MODE]"
 Private Const PERF_REMIND_MIN As Long = 20             ' after this many minutes the status bar says how long
@@ -52,7 +51,6 @@ Private PerfWasSaved As Boolean               ' model's Saved flag at the last c
 Private PerfSavedManual As Boolean            ' a save went out in manual calc (no-events mode)
 Private PerfSaving As Boolean                 ' ILLXL is saving right now (no re-entry)
 Private PerfSaveError As String               ' why the last ILLXL save failed ("" = it didn't)
-Public LoggingEnabled As Boolean
 
 '------------------------------------------------------------------------------
 ' Cycle-State Variables (reset by ResetCycleState)
@@ -145,7 +143,6 @@ Sub ResetCycleState()
     FillCycleIndex = 0:    PrevFillAddress = ""
     TextCaseIndex = 0:     PrevTextAddress = ""
     FontColorCycleIndex = 0: PrevFontColorAddress = ""
-    LoggingEnabled = True
 End Sub
 
 '------------------------------------------------------------------------------
@@ -305,30 +302,12 @@ Public Sub SetFormula(ByVal c As Range, ByVal f As String)
 End Sub
 
 '------------------------------------------------------------------------------
-' C04 - LogAction
+' C04 - LogAction - note what a command touched in its usage.csv row
+'     (modUi Q07). It used to write to a hidden sheet in the add-in, which
+'     was never saved, so the history vanished when Excel closed.
 '------------------------------------------------------------------------------
 Sub LogAction(ByVal actionName As String, ByVal Target As String)
-    If Not LoggingEnabled Then Exit Sub
-    Const LogSheetName As String = "AddInLog"
-    Dim ws  As Worksheet, nxt As Long
-    On Error Resume Next: Set ws = ThisWorkbook.Sheets(LogSheetName): On Error GoTo 0
-    If ws Is Nothing Then
-        Set ws = ThisWorkbook.Sheets.Add
-        ws.Name = LogSheetName
-        ws.Visible = xlSheetVeryHidden
-        ws.Range("A1:C1").Value = Array("Timestamp", "Action", "Target")
-    End If
-    nxt = ws.Cells(ws.Rows.count, 1).End(xlUp).Row + 1
-
-    ' Rotate log if it gets too large
-    If nxt > LOG_ROTATION_THRESHOLD Then
-        ws.Rows("2:5001").Delete
-        nxt = ws.Cells(ws.Rows.count, 1).End(xlUp).Row + 1
-    End If
-
-    ws.Cells(nxt, 1).Value = Now
-    ws.Cells(nxt, 2).Value = actionName
-    ws.Cells(nxt, 3).Value = Target
+    UsageNote actionName & " " & Target
 End Sub
 
 '------------------------------------------------------------------------------
@@ -494,7 +473,6 @@ Sub PerformanceModeOn()
     PerfMode = True
     PerfStarted = Now
     PerfSavedManual = False
-    LoggingEnabled = False
     SchedulePerfTick
 
     ' Visual indicator in the Excel title bar (also how Toggle finds us after a VBA reset)
@@ -551,7 +529,6 @@ Sub PerformanceModeOff()
     PerfKeysBound = False
     PerfSavedManual = False
     PerfTickAt = 0
-    LoggingEnabled = True
     RefreshPerfButton
 End Sub
 

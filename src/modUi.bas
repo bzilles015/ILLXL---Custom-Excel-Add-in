@@ -24,7 +24,7 @@ Option Explicit
 '   Q01 - RunCmd                    Q02 - UiMsg / UiInput / UiPick
 '   Q06 - ShowCommandPalette (command search) + recent commands
 '   Q03 - UiOpenFile / UiSaveFile   Q04 - WorkCells / ConfirmBig / RefFrom
-'   Q05 - UiTestMode (tests)
+'   Q05 - UiTestMode (tests)        Q07 - usage log (usage.csv)
 '==============================================================================
 
 Public Const BIG_SELECTION As Long = 50000       ' ask before writing more cells than this
@@ -37,13 +37,27 @@ Private LastErr   As String                      ' last error RunCmd caught
 Private Picked    As Variant                     ' UiPick result holder (see Keep)
 Private LastCmd   As String                      ' last command RunCmd started
 
+'==== Usage log (Q07): one CSV row per command in %APPDATA%\ILLXL\usage.csv ====
+Private Const USAGE_MAX_BYTES As Long = 1000000  ' ~10,000 rows, then usage.csv -> usage.old.csv
+Private UsageFor  As String                      ' log path the on/off flag was read for
+Private UsageOn   As Boolean
+Private UseStep   As String                      ' cycle step the command landed on ("3/6")
+Private UseDetail As String                      ' what the command noted (LogAction)
+Private UsePopups As Long                        ' dialogs shown while it ran
+Private UsePopup1 As String                      ' the first one's text
+Private UseDepth  As Long                        ' >0 = running inside another command
+
 '------------------------------------------------------------------------------
 ' Q01 - RunCmd - run one ILLXL command safely
 '     Errors anywhere inside the command land here (VBA hands an unhandled
 '     error up to the nearest handler). Unknown names are reported too.
 '------------------------------------------------------------------------------
 Public Sub RunCmd(ByVal cmd As String)
+    Dim t0 As Double, cells As Double, via As String
     On Error GoTo Failed
+    If UseDepth > 0 Then via = LastCmd               ' e.g. picked in Command Search
+    UsageStart t0, cells
+    UseDepth = UseDepth + 1
     LastErr = ""
     LastCmd = cmd                                    ' tests check a key press reached the right command
     Select Case cmd
@@ -135,6 +149,8 @@ Public Sub RunCmd(ByVal cmd As String)
                 Err.Raise vbObjectError + 513, , "'" & cmd & "' is not an ILLXL command."
             End If
     End Select
+    UseDepth = UseDepth - 1
+    UsageWrite cmd, cells, t0, via, ""
     Exit Sub
 
 Failed:
@@ -147,6 +163,8 @@ Failed:
     LastErr = cmd & ": " & msg
     UiMsg IIf(cmd Like "pick:*", "That ribbon choice", "'" & CommandInfo(cmd)(1) & "'") & _
           " couldn't finish." & vbCrLf & vbCrLf & msg, vbExclamation
+    UseDepth = UseDepth - 1
+    UsageWrite cmd, cells, t0, via, msg
 End Sub
 
 ' Plain-English versions of the errors people actually hit
@@ -169,6 +187,7 @@ End Function
 ' Q02 - Messages and prompts
 '------------------------------------------------------------------------------
 Public Function UiMsg(ByVal text As String, Optional ByVal buttons As VbMsgBoxStyle = vbInformation) As VbMsgBoxResult
+    UsagePopup text
     If TestMode Then                                 ' default = the "go ahead" button
         Shown = Shown & text & vbLf
         UiMsg = NextAnswer(IIf((buttons And 7) <= vbOKCancel, vbOK, vbYes))
@@ -179,6 +198,7 @@ End Function
 
 ' Plain text box. Returns "" when cancelled.
 Public Function UiInput(ByVal prompt As String, ByVal title As String, Optional ByVal default As String = "") As String
+    UsagePopup prompt
     If TestMode Then
         Shown = Shown & prompt & vbLf
         Dim a As Variant
@@ -195,6 +215,7 @@ End Function
 Public Function UiPick(ByVal prompt As String, ByVal title As String, ByVal kind As Long, _
                        Optional ByVal default As Variant) As Variant
     Dim a As Variant
+    UsagePopup prompt
     If TestMode Then
         Shown = Shown & prompt & vbLf
         a = NextAnswer(False)
@@ -232,6 +253,7 @@ Public Sub CycleStatus(ByVal what As String, ByVal stepIndex As Long, ByVal step
                        Optional ByVal detail As String = "")
     Dim msg As String
     msg = "ILLXL  " & what & "  " & (stepIndex + 1) & "/" & stepCount
+    UseStep = (stepIndex + 1) & "/" & stepCount
     If Len(detail) > 0 Then msg = msg & "   " & detail
     FlashStatus msg
 End Sub
@@ -429,3 +451,78 @@ Private Function NextAnswer(ByVal fallback As Variant) As Variant
     NextAnswer = Answers(1)
     Answers.Remove 1
 End Function
+
+'------------------------------------------------------------------------------
+' Q07 - Usage log  (%APPDATA%\ILLXL\usage.csv)
+'     One row per command: when, which, the cycle step it landed on, how many
+'     cells were selected, how long it took, how many dialogs it showed (and
+'     the first one's text), the command it ran inside (Command Search) and
+'     the address it noted. No cell values, no file or sheet names.
+'     Stays on this PC. Off:  [General] UsageLog=0  in settings.ini.
+'     tools/usage-report.py turns it into a summary.
+'------------------------------------------------------------------------------
+Private Sub UsageStart(ByRef t0 As Double, ByRef cells As Double)
+    t0 = Timer
+    UseStep = "": UseDetail = "": UsePopups = 0: UsePopup1 = ""
+    On Error Resume Next
+    If TypeName(Selection) = "Range" Then cells = Selection.CountLarge
+End Sub
+
+' Commands call this through LogAction to say what they touched
+Public Sub UsageNote(ByVal detail As String)
+    UseDetail = Left$(detail, 60)
+End Sub
+
+Private Sub UsagePopup(ByVal text As String)
+    UsePopups = UsePopups + 1
+    If UsePopups = 1 Then UsePopup1 = Left$(Replace(Replace(text, vbCr, " "), vbLf, " "), 80)
+End Sub
+
+Private Sub UsageWrite(ByVal cmd As String, ByVal cells As Double, ByVal t0 As Double, _
+                       ByVal via As String, ByVal errText As String)
+    Dim path As String, f As Integer, ms As Double, fresh As Boolean
+    On Error GoTo Done                              ' logging never breaks a command
+    path = UsageLogPath()
+    If path <> UsageFor Then                        ' read the switch once per settings folder
+        UsageFor = path
+        UsageOn = (AppSetting("General", "UsageLog", "1") <> "0")
+    End If
+    If Not UsageOn Then GoTo Done
+    If Len(Dir$(Left$(path, InStrRev(path, "\")), vbDirectory)) = 0 Then GoTo Done   ' no settings folder yet
+    If Len(Dir$(path)) > 0 Then
+        If FileLen(path) > USAGE_MAX_BYTES Then
+            Dim old As String
+            old = Left$(path, Len(path) - 4) & ".old.csv"
+            If Len(Dir$(old)) > 0 Then Kill old
+            Name path As old
+            fresh = True
+        End If
+    Else
+        fresh = True
+    End If
+    ms = (Timer - t0) * 1000#
+    If ms < 0 Then ms = ms + 86400000#              ' ran past midnight
+    f = FreeFile
+    Open path For Append As #f
+    If fresh Then Print #f, "timestamp,command,step,cells,ms,popups,first_popup,via,detail,error"
+    Print #f, Format$(Now, "yyyy-mm-dd hh:nn:ss") & "," & Csv(cmd) & "," & Csv(UseStep) & "," & _
+              cells & "," & Round(ms) & "," & UsePopups & "," & Csv(UsePopup1) & "," & _
+              Csv(via) & "," & Csv(UseDetail) & "," & Csv(Left$(errText, 80))
+Done:
+    On Error Resume Next
+    If f > 0 Then Close #f
+    UseStep = "": UseDetail = "": UsePopups = 0: UsePopup1 = ""
+End Sub
+
+Private Function Csv(ByVal s As String) As String
+    If InStr(s, ",") + InStr(s, """") + InStr(s, vbLf) + InStr(s, vbCr) > 0 Then
+        Csv = """" & Replace(Replace(Replace(s, """", """"""), vbCr, " "), vbLf, " ") & """"
+    Else
+        Csv = s
+    End If
+End Function
+
+' Re-read [General] UsageLog on the next command (after settings.ini changes)
+Public Sub UsageLogReset()
+    UsageFor = ""
+End Sub
