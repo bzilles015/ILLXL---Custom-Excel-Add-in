@@ -40,6 +40,8 @@ for pat in ('*.bas', '*.cls'):
 "@ "$PSScriptRoot\src" $tmp $Version
 
 $xl = New-Object -ComObject Excel.Application
+Add-Type -Namespace B -Name U -MemberDefinition '[DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(System.IntPtr h, out uint p);'
+$xlPid = 0; [void][B.U]::GetWindowThreadProcessId([IntPtr]$xl.Hwnd, [ref]$xlPid)
 try {
     $xl.Visible = $false; $xl.DisplayAlerts = $false
     $wb = $xl.Workbooks.Add()
@@ -85,6 +87,9 @@ try {
     "Built ($Edition): $Out"
 } finally {
     $xl.Quit(); [void][Runtime.InteropServices.Marshal]::ReleaseComObject($xl); $xl = $null; [GC]::Collect(); [GC]::WaitForPendingFinalizers()   # let Excel exit
+    # ...and wait until it has: a test started while the build's Excel is still
+    # shutting down crashed Excel at Auto_Open (seen twice, 11-30)
+    if ($xlPid) { Wait-Process -Id $xlPid -Timeout 20 -EA SilentlyContinue }
 }
 
 # --- ribbon tab: added to the saved package (Excel can't do this itself) -----------

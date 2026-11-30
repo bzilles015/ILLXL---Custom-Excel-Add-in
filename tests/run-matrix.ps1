@@ -104,9 +104,10 @@ try {
     $ws.Range("A1").Value2 = 1; $ws.Range("B1").Formula = '=A1+1'
     $long = '=A1' + ('+A1' * 90)
     $ws.Range("C1").Formula = $long
+    [void]$xl.Run($tag + 'UiTestMode', $true)
     Sel $ws 'B1:C1'; Cmd 'MakeRefsAbsolute'
     Check "MakeRefsAbsolute" ($ws.Range("B1").Formula -eq '=$A$1+1') $ws.Range("B1").Formula
-    Check "MakeRefsAbsolute: long formula reported, not crashed" ((RunV 'UiShown') -match '255') ''
+    Check "MakeRefsAbsolute: long formula reported in the status bar, no dialog" (([string]$xl.StatusBar -match '255') -and ((RunV 'UiShown') -eq '')) ([string]$xl.StatusBar)
     Cmd 'MakeRefsRelative'
     Check "MakeRefsRelative" ($ws.Range("B1").Formula -eq '=A1+1') $ws.Range("B1").Formula
 
@@ -162,8 +163,9 @@ try {
     Check "Quick SUM cross-sheet" ((($ws.Range("N1").Formula -replace "'","") -eq "=SUM(Other!D1:D3)") -and ($ws.Range("N1").Value2 -eq 6)) $ws.Range("N1").Formula
     Sel $ws 'N2'; Answer 'Other!D1:D3'; Cmd 'InsertQuickAverage'
     Check "Quick AVERAGE" ($ws.Range("N2").Value2 -eq 2) $ws.Range("N2").Formula
+    [void]$xl.Run($tag + 'UiTestMode', $true)
     Sel $ws 'N1:N2'; Cmd 'InsertQuickSum'
-    Check "Quick SUM needs one cell (message, no change)" ((RunV 'UiShown') -match 'single cell')
+    Check "Quick SUM needs one cell (status bar, no dialog)" (([string]$xl.StatusBar -match 'one cell') -and ((RunV 'UiShown') -eq '')) ([string]$xl.StatusBar)
 
     # Equals left
     $ws.Range("O1").Value2 = 7; Sel $ws 'P1:Q1'; Cmd 'EqualsLeft'

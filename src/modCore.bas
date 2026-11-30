@@ -280,7 +280,7 @@ Sub UndoLastAction()
     UndoBufferCount = 0
     Exit Sub
 Gone:
-    UiMsg "Nothing to undo - the sheet from the last ILLXL action is no longer open."
+    UiNote "Nothing to undo - the sheet from the last ILLXL action is closed", True
 End Sub
 
 '--- Undo helpers -------------------------------------------------------------
@@ -343,7 +343,7 @@ Private Sub ConvertRefs(ByVal toType As XlReferenceType, ByVal undoName As Strin
     Next c
     LogAction undoName, Selection.Address(False, False)
     RegisterUndo undoName
-    If skipped > 0 Then UiMsg skipped & " formula(s) are longer than Excel can convert (255 characters) and were left as they were."
+    If skipped > 0 Then UiNote undoName & ": done, but " & skipped & " formula(s) over 255 characters were left as they were", True
 End Sub
 
 '------------------------------------------------------------------------------
@@ -693,8 +693,7 @@ Sub RemoveUnusedStyles()
     Next i
     On Error GoTo 0
 
-    ClearStatus
-    UiMsg "Removed " & removeCount & " unused custom styles."
+    UiNote "Clean Up Styles: removed " & Format$(removeCount, "#,##0") & " unused custom styles"
     LogAction "RemoveStyles", CStr(removeCount)
 End Sub
 

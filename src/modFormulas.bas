@@ -35,7 +35,7 @@ Option Explicit
 Sub InsertCAGR()
     If TypeName(Selection) <> "Range" Then Exit Sub
     If Selection.Cells.CountLarge <> 1 Then
-        UiMsg "Select a single cell where you want the CAGR formula."
+        UiNote "CAGR: select the one cell where the formula goes", True
         Exit Sub
     End If
 
@@ -176,7 +176,7 @@ End Sub
 Private Sub InsertQuickFunction(ByVal fn As String, ByVal title As String)
     If TypeName(Selection) <> "Range" Then Exit Sub
     If Selection.Cells.CountLarge <> 1 Then
-        UiMsg "Select a single cell where you want the " & fn & " formula."
+        UiNote "Quick " & fn & ": select the one cell where the formula goes", True
         Exit Sub
     End If
 

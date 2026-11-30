@@ -9,17 +9,17 @@ DAX Studio / Power Pivot are COM add-ins and were not checked.
 
 | Key | Excel's own use | ILLXL command | On purpose? |
 |---|---|---|---|
-| `Ctrl+'` | Copy the formula from the cell above | Cycle Font | **review** |
-| `Ctrl+Alt+-` | Zoom out | Sum Bar | **review** |
-| `Ctrl+Alt+=` | Zoom in | Quick SUM | **review** |
+| `Ctrl+'` | Copy the formula from the cell above | Cycle Font | yes |
+| `Ctrl+Alt+-` | Zoom out | Sum Bar | yes |
+| `Ctrl+Alt+=` | Zoom in | Quick SUM | yes |
 | `Ctrl+S` | Save | Performance Mode save | yes |
 | `Ctrl+Shift+1` | Number format, 2 decimals (Ctrl+!) | Cycle Number Format | yes |
 | `Ctrl+Shift+3` | Date format (Ctrl+#) | Cycle Date Format | yes |
 | `Ctrl+Shift+4` | Currency format (Ctrl+$) | Cycle Currency Format | yes |
 | `Ctrl+Shift+5` | Percent format (Ctrl+%) | Cycle Percent Format | yes |
-| `Ctrl+Shift+8` | Select the current region (Ctrl+*) | Cycle Other Formats (A/B/F/Q/x) | **review** |
-| `Ctrl+Shift+F` | Format Cells - Font tab | Increase Font Size | **review** |
-| `Ctrl+Shift+G` | Workbook Statistics | Decrease Font Size | **review** |
+| `Ctrl+Shift+8` | Select the current region (Ctrl+*) | Cycle Other Formats (A/B/F/Q/x) | yes |
+| `Ctrl+Shift+F` | Format Cells - Font tab | Increase Font Size | yes |
+| `Ctrl+Shift+G` | Workbook Statistics | Decrease Font Size | yes |
 | `F1` | Excel Help pane | (switched off) | yes |
 | `F12` | Save As | Performance Mode Save As | yes |
 

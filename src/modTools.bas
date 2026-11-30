@@ -44,11 +44,11 @@ Sub AuditHardcodes()
     If TypeName(Selection) <> "Range" Then Exit Sub
     Dim f As Range, c As Range, hits As Range, n As Long
     Set f = SpecialCellsIn(AuditScope(), xlCellTypeFormulas)
-    If f Is Nothing Then UiMsg "No formulas to check here.": Exit Sub
+    If f Is Nothing Then UiNote "Hardcodes: no formulas here to check", True: Exit Sub
     For Each c In f.Cells
         If HasTypedNumber(FormulaOf(c)) Then Set hits = AddHit(hits, c): n = n + 1
     Next c
-    ReportHits hits, n, "formula(s) contain a typed-in number (like =A1*1.05). 0 and 1 are ignored."
+    ReportHits hits, n, "Hardcodes in formulas"
 End Sub
 
 ' True when the formula holds a numeric constant - outside strings, quoted
@@ -131,7 +131,7 @@ Sub AuditInconsistent()
             If runStart > 0 Then CheckRun ws.Range(ws.Cells(r, runStart), ws.Cells(r, col - 1)), hits, n
         Next r
     Next area
-    ReportHits hits, n, "formula(s) break the pattern of the formulas next to them."
+    ReportHits hits, n, "Inconsistent formulas"
 End Sub
 
 Private Sub CheckRun(ByVal run As Range, ByRef hits As Range, ByRef n As Long)
@@ -159,7 +159,7 @@ Sub AuditExternalLinks()
     Set wb = ActiveWorkbook
     If wb Is Nothing Then Exit Sub
     files = ExternalLinkFiles(wb)
-    If IsEmpty(files) Then UiMsg "No links to other files in '" & wb.Name & "'.": Exit Sub
+    If IsEmpty(files) Then UiNote "External links: none in " & wb.Name: Exit Sub
 
     Set rows = New Collection
     For Each ws In wb.Worksheets
@@ -392,7 +392,7 @@ Sub CheckForUpdates()
             ThisWorkbook.FollowHyperlink "https://github.com/" & ILLXL_REPO & "/releases/latest"
         End If
     Else
-        UiMsg "You're up to date - ILLXL v" & ILLXL_VERSION & "."
+        UiNote "Up to date - you have the latest ILLXL (v" & ILLXL_VERSION & ")"
     End If
 End Sub
 
@@ -466,10 +466,10 @@ End Function
 
 Private Sub ReportHits(ByVal hits As Range, ByVal n As Long, ByVal what As String)
     If n = 0 Then
-        UiMsg "All clear - nothing found."
+        UiNote what & ": all clear"
     Else
         hits.Select
-        UiMsg n & " " & what & vbCrLf & vbCrLf & "They're selected - press Enter or Tab to step through them."
+        UiNote what & ": " & Format$(n, "#,##0") & " found - selected, Enter / Tab steps through them"
     End If
 End Sub
 

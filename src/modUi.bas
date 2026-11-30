@@ -21,7 +21,7 @@ Option Explicit
 '      selection) and ConfirmBig (ask before writing to a huge selection).
 '
 ' Public entry points:
-'   Q01 - RunCmd                    Q02 - UiMsg / UiInput / UiPick
+'   Q01 - RunCmd                    Q02 - UiMsg / UiInput / UiPick / UiNote
 '   Q06 - ShowCommandPalette (command search) + recent commands
 '   Q03 - UiOpenFile / UiSaveFile   Q04 - WorkCells / ConfirmBig / RefFrom
 '   Q05 - UiTestMode (tests)        Q07 - usage log (usage.csv)
@@ -197,6 +197,13 @@ Public Function UiMsg(ByVal text As String, Optional ByVal buttons As VbMsgBoxSt
         UiMsg = MsgBox(text, buttons, "ILLXL")
     End If
 End Function
+
+' A message that needs no answer goes to the status bar instead of a box
+' (with a beep when the command did nothing, so it isn't missed).
+Public Sub UiNote(ByVal text As String, Optional ByVal withBeep As Boolean = False)
+    If withBeep And Not TestMode Then Beep
+    FlashStatus "ILLXL  " & text
+End Sub
 
 ' Plain text box. Returns "" when cancelled.
 Public Function UiInput(ByVal prompt As String, ByVal title As String, Optional ByVal default As String = "") As String

@@ -34,7 +34,9 @@ EXCEL = {
     "F12": "Save As",
 }
 # Intended: ILLXL replaces Excel's version on purpose
-INTENDED = {"Ctrl+Shift+1", "Ctrl+Shift+3", "Ctrl+Shift+4", "Ctrl+Shift+5", "F1", "Ctrl+S", "F12"}
+INTENDED = {"Ctrl+Shift+1", "Ctrl+Shift+3", "Ctrl+Shift+4", "Ctrl+Shift+5", "F1", "Ctrl+S", "F12",
+            # reviewed 2026-11-30: Bruce keeps these
+            "Ctrl+'", "Ctrl+Alt+=", "Ctrl+Alt+-", "Ctrl+Shift+8", "Ctrl+Shift+F", "Ctrl+Shift+G"}
 
 
 def main():

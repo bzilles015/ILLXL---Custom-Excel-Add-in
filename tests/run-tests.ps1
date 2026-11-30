@@ -415,6 +415,21 @@ try {
     Check "Merged: protected sheet - Fix refuses, nothing changes" ($m.Range("B2").MergeCells -and ((RunV "UiLastError") -eq "")) ([string]$xl.StatusBar)
     $m.Unprotect()
 
+    # ================== NOTIFICATIONS: status bar, not a dialog ===================
+    $n = $wb.Worksheets.Add(); $n.Name = "Notes"
+    $n.Range("A1").Value2 = [double]10; $n.Range("B1").Formula = "=A1*1.05"; $n.Range("B2").Formula = "=A1+A1"
+    [void]$xl.Run($tag + "UiTestMode", $true)
+    Sel $n "B1:B2"; Cmd "AuditHardcodes"
+    Check "Notes: hardcode audit -> status bar"  ([string]$xl.StatusBar -like "ILLXL  Hardcodes in formulas: 1 found - selected*") ([string]$xl.StatusBar)
+    Check "Notes: hits still selected"           ($xl.Selection.Address(0, 0) -eq "B1") $xl.Selection.Address(0, 0)
+    Sel $n "B2:C2"; Cmd "AuditHardcodes"
+    Check "Notes: nothing found -> all clear"    ([string]$xl.StatusBar -like "*Hardcodes in formulas: all clear*") ([string]$xl.StatusBar)
+    Sel $n "D1:D2"; Cmd "InsertCAGR"
+    Check "Notes: CAGR on 2 cells -> status bar" ([string]$xl.StatusBar -like "*CAGR: select the one cell*") ([string]$xl.StatusBar)
+    Check "Notes: none of these opened a dialog" ((RunV "UiShown") -eq "") (RunV "UiShown")
+    $last = @(Import-Csv $ulog)[-1]
+    Check "Notes: usage log counts no dialog"    (($last.command -eq 'InsertCAGR') -and ($last.popups -eq '0')) ($last | Out-String)
+
     $wb.Close($false)
 } catch {
     "ERROR: $($_.Exception.Message)"; $script:fail++

@@ -132,7 +132,7 @@ Sub CycleFont()
     On Error Resume Next
     Selection.Font.Name = cfgFonts(ni)
     If Err.Number <> 0 Then
-        UiMsg "Font '" & cfgFonts(ni) & "' is not installed on this PC - using Calibri."
+        UiNote "Font '" & cfgFonts(ni) & "' isn't installed on this PC - used Calibri", True
         Selection.Font.Name = "Calibri"
         Err.Clear
     End If
@@ -647,7 +647,7 @@ Public Sub ApplyFontAt(ByVal i As Long)
     If Not StartPick(i, UBound(cfgFonts)) Then Exit Sub
     On Error Resume Next
     Selection.Font.Name = cfgFonts(i)
-    If Err.Number <> 0 Then UiMsg "Font '" & cfgFonts(i) & "' is not installed on this PC."
+    If Err.Number <> 0 Then UiNote "Font '" & cfgFonts(i) & "' isn't installed on this PC", True
     On Error GoTo 0
     FontCycleIndex = i + 1: PrevFontAddress = Selection.Address(False, False)
     RegisterUndo "Font"
