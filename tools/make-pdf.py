@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 GROUP_TITLES = {
-    "Core": ("Core", "Settings, performance mode, navigation and formula references."),
+    "Core": ("Core", "Settings, command search, performance mode, navigation and formula references."),
     "Formats": ("Number Formats", "Cycle formats - press again for the next step. Restarts when the selection changes."),
     "Formulas": ("Formulas", "Financial formulas in one keystroke. Picked cells can be on any sheet."),
     "Styles": ("Styles & Layout", "Colors, fonts, input and header styles, indent, headers and checks."),
@@ -180,7 +180,8 @@ def build_html(preset):
         {html.escape(ini.get('UnitTags', {}).get('Duration', ''))}<br>{html.escape(ini.get('UnitTags', {}).get('Rate', ''))}</p></section>
     </div>
     <section><h2>How it works</h2><ul class="tips">
-      <li><b>Cycles</b> - press a cycle key again for the next step; it starts over when you select different cells. The ribbon dropdowns jump straight to any step.</li>
+      <li><b>Cycles</b> - press a cycle key again for the next step; it starts over when you select different cells. The status bar shows which step you're on, and the ribbon dropdowns jump straight to any step.</li>
+      <li><b>Command Search</b> - {key_html(keys.get('ShowCommandPalette', ''))} lists every command; type part of a name and press Enter to run it.</li>
       <li><b>Undo</b> - Ctrl+Z undoes any ILLXL command (values, formulas and formatting) for selections up to 5,000 cells.</li>
       <li><b>Whole columns</b> - selecting a whole column works on the rows you actually use, so it is instant.</li>
       <li><b>Performance Mode</b> - manual calc, events and conditional formatting off for heavy formatting. Ctrl+S saves with your normal calc setting, and it turns itself off if the model is closed.</li>

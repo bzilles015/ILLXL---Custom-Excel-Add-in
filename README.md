@@ -14,12 +14,22 @@ Tired of paying $125–200/year for WSP Boost, WST Macros, or Macabacus? ILLXL i
 | Module | What It Does |
 |---|---|
 | **modCore** | Performance mode, undo engine, navigate to blanks/errors, absolute/relative refs |
+| **modUi** | Command Search, safe command runner, prompts |
 | **modSettings** | Presets - loads every list, color and key from a shareable `.ini` file |
 | **modFormatCycles** | Cycle number, date, currency, percent formats. Adjust decimals. Scale. Toggle sign. |
 | **modFormulas** | CAGR, % change, equals-left, growth rate, quick SUM/AVERAGE |
 | **modStyles** | Auto-color, font/fill/color cycles, input styles, header styles, indent, zero-check CF |
 | **modBorders** | Cycle individual borders, apply outline + inside, sum bars |
 | **modUnitTags** | Cycle FAST-standard unit tags ([mln $], [%], [x], [bps], etc.) |
+
+### What's New in v2.1
+
+- **Command Search** (`Ctrl+Alt+Shift+Q`, or **Commands** on the ribbon) - type part of a command's name and press Enter to run it. Every command is listed with its shortcut, so you learn the keys as you go; the ones you ran last come first.
+
+![Command Search](assets/command-search.png)
+
+- **Cycles show where they landed** - every cycle key (formats, fills, fonts, colors, styles, borders, unit tags) flashes its step in the status bar, e.g. `Number Format  2/5   1,234.6   #,##0.0`. No more counting presses.
+- **Performance Mode, safer** - Ctrl+S / F12 save with your normal calc setting, so a model never goes out stuck in manual calc; a save made any other way (ribbon button, AutoSave) is flagged in the status bar. Ctrl+Z still works while it's on, it turns itself off if you close the model, the ribbon button stays lit while it's on, and the status bar shows how long it's been on after 20 minutes.
 
 ### What's New in v2.0
 
@@ -72,12 +82,13 @@ Default keys (every key can be changed in **Settings > Shortcuts**). Everything 
 📄 **[Download the full shortcut reference PDF](ILLXL_Shortcut_Reference.pdf)**
 
 ### Core
-*Settings, performance mode, navigation and formula references.*
+*Settings, command search, performance mode, navigation and formula references.*
 
 | Shortcut | Command | What it does |
 |---|---|---|
 | `Ctrl+Alt+Shift+S` | **ILLXL Settings / Presets** | Open the Settings window: presets, cycles, colors, fonts, tags and shortcut keys. |
-| `Ctrl+Alt+Shift+M` | **Toggle Performance Mode** | Manual calc, events and conditional formatting off for heavy formatting. Press again to switch back. Undo is off while it is on. |
+| `Ctrl+Alt+Shift+Q` | **Command Search** | Type part of a command's name and press Enter to run it. Every command is listed with its shortcut. |
+| `Ctrl+Alt+Shift+M` | **Toggle Performance Mode** | Manual calc, events and conditional formatting off for heavy formatting. Press again to switch back. Ctrl+S saves with your normal calc setting; turns itself off if the model is closed. |
 | `Ctrl+Alt+Shift+A` | **Make References Absolute** | Turn A1 into $A$1 in every formula in the selection. |
 | `Ctrl+Alt+Shift+R` | **Make References Relative** | Turn $A$1 into A1 in every formula in the selection. |
 | `Ctrl+Alt+Shift+N` | **Go To Next Blank Cell** | Jump to the next empty cell in the selection. |
@@ -189,6 +200,7 @@ pwsh -File tests\run-tests.ps1            # regression tests (hidden Excel)
 pwsh -File tests\run-matrix.ps1           # every command x 10 kinds of selection + behaviour checks
 pwsh -File tests\keys-live.ps1            # presses every shortcut for real (visible Excel, ~1 min)
 python -I tools\make-pdf.py "Bruce Home" docs\ILLXL_Shortcut_Reference.pdf
+python -I tools\make-readme.py            # README shortcut tables from the same sources
 ```
 
 The shortcut PDF is generated from the same command list and preset files the add-in uses, so it can't drift: [docs/ILLXL_Shortcut_Reference.pdf](docs/ILLXL_Shortcut_Reference.pdf).
