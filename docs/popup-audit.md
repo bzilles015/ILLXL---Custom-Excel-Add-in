@@ -1,4 +1,7 @@
-# Popup audit (#4) - report only, nothing changed yet
+# Popup audit (#4)
+
+**Status: section C applied 2026-11-30** (Bruce OK'd). The 12 notifications now go through
+`UiNote` (modUi): status bar, plus a beep when the command did nothing. Sections A and B stay dialogs.
 
 Every `UiMsg` / `UiInput` / `UiPick` / file dialog in `src/`, plus the Settings
 window's own `Ask` prompts. How often each fires: **unknown** until

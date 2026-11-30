@@ -415,6 +415,45 @@ try {
     Check "Merged: protected sheet - Fix refuses, nothing changes" ($m.Range("B2").MergeCells -and ((RunV "UiLastError") -eq "")) ([string]$xl.StatusBar)
     $m.Unprotect()
 
+    # ============ % CHANGE / GROWTH: the layouts found in real models ============
+    $pc = $wb.Worksheets.Add(); $pc.Name = "Pct"
+    function F($a) { $pc.Range($a).Formula }
+    function V($a) { [math]::Round([double]$pc.Range($a).Value2, 6) }
+    # Forecast | Budget | delta | %   (same year: base = Budget, the column next to the delta)
+    $pc.Range("B3:E3").Value2 = [object[]]@('Forecast', 'Budget', 'Var', '%'); $pc.Range("B4:C4").Value2 = [object[]]@([double]2025, [double]2025)
+    $pc.Range("B6").Value2 = [double]110; $pc.Range("C6").Value2 = [double]100; $pc.Range("D6").Formula = "=B6-C6"   # revenue-style delta
+    $pc.Range("B7").Value2 = [double]90;  $pc.Range("C7").Value2 = [double]100; $pc.Range("D7").Formula = "=C7-B7"   # cost-style delta
+    Sel $pc "E6:E7"; Cmd "InsertPercentChange"
+    Check "Pct: Forecast vs Budget block -> base Budget"  ((F "E6") -eq "=IFERROR((B6-C6)/ABS(C6),0)") (F "E6")
+    Check "Pct: cost-style delta, same base, same sign"   (((F "E7") -eq "=IFERROR((B7-C7)/ABS(C7),0)") -and ((V "E7") -eq -0.1)) (F "E7")
+    # 2024 | 2025 | delta | %   (years differ: base = the earlier year)
+    $pc.Range("G4:H4").Value2 = [object[]]@([double]2024, [double]2025)
+    $pc.Range("G6").Value2 = [double]100; $pc.Range("H6").Value2 = [double]120; $pc.Range("I6").Formula = "=H6-G6"
+    Sel $pc "J6"; Cmd "InsertPercentChange"
+    Check "Pct: YoY block -> base = earlier year"          (((F "J6") -eq "=IFERROR((H6-G6)/ABS(G6),0)") -and ((V "J6") -eq 0.2)) (F "J6")
+    # data | spacer column | data | %
+    $pc.Range("L6").Value2 = [double]100; $pc.Range("N6").Value2 = [double]150
+    Sel $pc "O6"; Cmd "InsertPercentChange"
+    Check "Pct: skips an empty spacer column"              ((F "O6") -eq "=IFERROR((N6-L6)/ABS(L6),0)") (F "O6")
+    # data | label column | data | %
+    $pc.Range("Q6").Value2 = [double]100; $pc.Range("R3").Value2 = "note"; $pc.Range("R6").Value2 = "see memo"; $pc.Range("S6").Value2 = [double]130
+    Sel $pc "T6"; Cmd "InsertPercentChange"
+    Check "Pct: skips a text-only label column"            (((F "T6") -eq "=IFERROR((S6-Q6)/ABS(Q6),0)") -and ((V "T6") -eq 0.3)) (F "T6")
+    # data | hidden data | data | %
+    $pc.Range("V6").Value2 = [double]100; $pc.Range("W6").Value2 = [double]999; $pc.Range("X6").Value2 = [double]105; $pc.Columns("W").Hidden = $true
+    Sel $pc "Y6"; Cmd "InsertPercentChange"
+    Check "Pct: skips a hidden column"                     ((F "Y6") -eq "=IFERROR((X6-V6)/ABS(V6),0)") (F "Y6")
+    # plain adjacent columns still work as before (most hand-built % in the models)
+    $pc.Range("AA6").Value2 = [double]100; $pc.Range("AB6").Value2 = [double]110
+    Sel $pc "AC6"; Cmd "InsertPercentChange"
+    Check "Pct: adjacent columns unchanged"                ((F "AC6") -eq "=IFERROR((AB6-AA6)/ABS(AA6),0)") (F "AC6")
+    # growth: base skips the spacer, a selected run still chains
+    $pc.Range("AE6").Value2 = [double]100
+    [void]$xl.Run($tag + "UiAnswer", 0.1); Sel $pc "AG6:AH6"; Cmd "ApplyGrowthRate"
+    Check "Growth: skips a spacer column for the base"     (((F "AG6") -eq "=AE6*(1+0.1)") -and ((F "AH6") -eq "=AG6*(1+0.1)")) "$(F 'AG6') / $(F 'AH6')"
+    $yrs = @("FY25", "Q1 '24", "2026B", "Total") | ForEach-Object { $pc.Range("A1").Value2 = $_; [int]$xl.Run($tag + "YearAbove", $pc.Range("A2")) }
+    Check "YearAbove reads FY / quote / 4-digit headers"   (($yrs -join ',') -eq '2025,2024,2026,0') ($yrs -join ',')
+
     # ================== NOTIFICATIONS: status bar, not a dialog ===================
     $n = $wb.Worksheets.Add(); $n.Name = "Notes"
     $n.Range("A1").Value2 = [double]10; $n.Range("B1").Formula = "=A1*1.05"; $n.Range("B2").Formula = "=A1+A1"
