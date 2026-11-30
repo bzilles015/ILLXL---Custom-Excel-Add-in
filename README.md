@@ -121,9 +121,9 @@ Default keys (every key can be changed in **Settings > Shortcuts**). Everything 
 | Shortcut | Command | What it does |
 |---|---|---|
 | `Ctrl+Alt+Shift+C` | **Insert CAGR** | =(End/Begin)^(1/n)-1. Pick the two cells; n = end year minus start year. |
-| `Ctrl+Alt+Shift+V` | **Insert % Change** | =(Current-Prior)/ABS(Prior), using the two cells to the left. |
+| `Ctrl+Alt+Shift+V` | **Insert % Change** | =(Current-Prior)/ABS(Prior). Next to a variance column it compares that column's two cells (Forecast vs Budget, or the earlier year as base); otherwise the two nearest data columns, skipping hidden and empty spacer columns. |
 | `Ctrl+Alt+L` | **Equals Left** | Link each selected cell to the cell on its left. |
-| `Ctrl+Alt+Shift+G` | **Apply Growth Rate** | =Left*(1+rate) across the selection. Type a rate or click the cell that holds it. |
+| `Ctrl+Alt+Shift+G` | **Apply Growth Rate** | =Left*(1+rate) across the selection (skips hidden and empty spacer columns). Type a rate or click the cell that holds it. |
 | `Ctrl+Alt+=` | **Quick SUM** | Pick a range (any sheet) and SUM it into the selected cell. |
 | `Ctrl+Alt+Shift+=` | **Quick AVERAGE** | Pick a range (any sheet) and AVERAGE it into the selected cell. |
 

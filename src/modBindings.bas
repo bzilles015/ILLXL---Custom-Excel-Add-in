@@ -170,11 +170,11 @@ Private Sub LoadCatalog()
     Cmd "InsertCAGR", "Formulas", "Insert CAGR", _
         "=(End/Begin)^(1/n)-1. Pick the two cells; n = end year minus start year."
     Cmd "InsertPercentChange", "Formulas", "Insert % Change", _
-        "=(Current-Prior)/ABS(Prior), using the two cells to the left."
+        "=(Current-Prior)/ABS(Prior). Next to a variance column it compares that column's two cells (Forecast vs Budget, or the earlier year as base); otherwise the two nearest data columns, skipping hidden and empty spacer columns."
     Cmd "EqualsLeft", "Formulas", "Equals Left", _
         "Link each selected cell to the cell on its left."
     Cmd "ApplyGrowthRate", "Formulas", "Apply Growth Rate", _
-        "=Left*(1+rate) across the selection. Type a rate or click the cell that holds it."
+        "=Left*(1+rate) across the selection (skips hidden and empty spacer columns). Type a rate or click the cell that holds it."
     Cmd "InsertQuickSum", "Formulas", "Quick SUM", _
         "Pick a range (any sheet) and SUM it into the selected cell."
     Cmd "InsertQuickAverage", "Formulas", "Quick AVERAGE", _
