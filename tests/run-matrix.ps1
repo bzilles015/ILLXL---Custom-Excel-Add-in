@@ -29,6 +29,12 @@ $root = Join-Path $env:TEMP ("illxl_mx_" + [guid]::NewGuid().ToString('N').Subst
 [void]$xl.Run($tag + 'UiTestMode', $true)
 $NONE = -4142
 
+# Preset-dependent expectations come from presets\*.ini (see preset-oracle.ps1)
+. "$PSScriptRoot\preset-oracle.ps1"
+$Shipped = Get-ShippedPresets $ai
+$Def = $Shipped[0]; $P = Get-Preset $Def $Def
+"Build under test: default preset '$Def' (ships: $($Shipped -join ', '))"
+
 # ---- fixture: one sheet of realistic mixed content ---------------------------------
 function Fill-Data($ws) {
     $ws.Range("A1:H1").Value2 = [object[]]@('Item', 'Formula', 'Text', 'Date', 'Error', 'Merged', 'Blank', 'Spill')
@@ -166,7 +172,8 @@ try {
     # Font cycle, text case cycle
     $ws.Range("R1").Value2 = 'hello world'; Sel $ws 'R1'
     Cmd 'CycleFont'; $f1 = $ws.Range("R1").Font.Name; Cmd 'CycleFont'; $f2 = $ws.Range("R1").Font.Name
-    Check "CycleFont steps through the preset" (($f1 -eq 'Arial') -and ($f2 -eq 'Aptos Narrow')) "$f1 / $f2"
+    $fonts = Get-List $P Fonts
+    Check "CycleFont steps through the preset" (($f1 -eq $fonts[0]) -and ($f2 -eq $fonts[1])) "$f1 / $f2"
     Cmd 'CycleTextCase'; $c1 = $ws.Range("R1").Value2; Cmd 'CycleTextCase'; $c2 = $ws.Range("R1").Value2; Cmd 'CycleTextCase'
     Check "CycleTextCase Title -> lower -> UPPER" (($c1 -eq 'Hello World') -and ($c2 -eq 'hello world') -and ($ws.Range("R1").Value2 -eq 'HELLO WORLD'))
 
@@ -180,7 +187,7 @@ try {
     # Timestamp (value, not formula; format cycles)
     Sel $ws 'V1'; Cmd 'InsertStaticNow'
     Check "Timestamp is a value" ((-not $ws.Range("V1").HasFormula) -and ($ws.Range("V1").Value2 -gt 46000))
-    Cmd 'InsertStaticNow'; Check "Timestamp 2nd press = EST format" ($ws.Range("V1").NumberFormat -match 'EST') $ws.Range("V1").NumberFormat
+    Cmd 'InsertStaticNow'; Check "Timestamp 2nd press = preset format 2" ($ws.Range("V1").NumberFormat -eq (Get-List $P TimestampFormats)[1]) $ws.Range("V1").NumberFormat
 
     # Insert headers (scripted answer)
     Sel $ws 'A10'; Answer 'FY24, FY25 ,FY26'; Cmd 'InsertHeadersFromPrompt'
@@ -207,19 +214,29 @@ try {
     }
 
     # Unit tags: duration + rate cycles
+    $dur = $P.UnitTags.Duration.Split(','); $rate = $P.UnitTags.Rate.Split(',')
     $ws.Range("A23").Value2 = 'Term'; Sel $ws 'A23'; Cmd 'CycleUnitTag_Duration_Uniform'; Cmd 'CycleUnitTag_Duration_Uniform'
-    Check "Duration tag cycles [d] -> [m]" ($ws.Range("A23").Value2 -eq 'Term [m]') $ws.Range("A23").Value2
+    Check "Duration tag cycles to tag 2" ($ws.Range("A23").Value2 -eq "Term $($dur[1])") $ws.Range("A23").Value2
     Sel $ws 'A24'; Cmd 'CycleUnitTag_Rate_Uniform'
-    Check "Rate tag into an empty cell" ($ws.Range("A24").Value2 -eq '[%/y]') $ws.Range("A24").Value2
+    Check "Rate tag into an empty cell" ($ws.Range("A24").Value2 -eq $rate[0]) $ws.Range("A24").Value2
 
     # Tab color cycle through RunCmd
     Cmd 'CycleTabColor'; Cmd 'CycleTabColor'
-    Check "Tab color step 2 = blue" ($ws.Tab.Color -eq 12874308) $ws.Tab.Color
+    Check "Tab color step 2 = preset tab color 2" ($ws.Tab.Color -eq (ConvertTo-XlColor (Get-Field (Get-List $P TabColors)[1] 1))) $ws.Tab.Color
 
-    # Direct input styles (all six, by name, Nexcess preset)
-    $named = @{ ApplyInputNexcess = 13434879; ApplyInputBruce = 13431551; ApplyInputBanker = 13434879; ApplyInputGray = 14277081; ApplyInputPeach = 10079487; ApplyInputOverride = 16247773 }
+    # Direct input styles by name: the preset's fill when it has that style,
+    # otherwise nothing changes (just a beep)
+    $named = [ordered]@{ ApplyInputNexcess = 'Nexcess'; ApplyInputBruce = 'Bruce Input'; ApplyInputBanker = 'Banker Input'
+                         ApplyInputGray = 'Gray'; ApplyInputPeach = 'FMWC Peach'; ApplyInputOverride = 'Override' }
+    $styles = Get-List $P InputStyles
     $row = 26
-    foreach ($k in $named.Keys) { Sel $ws "A$row"; Cmd $k; Check "$k" ($ws.Range("A$row").Interior.Color -eq $named[$k]) $ws.Range("A$row").Interior.Color; $row++ }
+    foreach ($k in $named.Keys) {
+        $st = $styles | Where-Object { (Get-Field $_ 0) -eq $named[$k] }
+        Sel $ws "A$row"; Cmd $k
+        if ($st) { Check "$k -> '$($named[$k])' fill" ($ws.Range("A$row").Interior.Color -eq (ConvertTo-XlColor (Get-Field $st 1))) $ws.Range("A$row").Interior.Color }
+        else     { Check "$k -> not in $Def, cell untouched" ($ws.Range("A$row").Interior.ColorIndex -eq $NONE) $ws.Range("A$row").Interior.ColorIndex }
+        $row++
+    }
 
     # Clean up styles: unused custom style goes, used one stays
     [void]$wb.Styles.Add('ILLXL Junk'); [void]$wb.Styles.Add('ILLXL Used'); $ws.Range("A40").Style = 'ILLXL Used'
@@ -307,7 +324,7 @@ try {
 
     # Versions + settings.ini survives a preset switch
     Check "Version compare" (([bool]$xl.Run($tag + 'IsNewerVersion', '2.1.0', '2.0.0')) -and -not ([bool]$xl.Run($tag + 'IsNewerVersion', '2.0.0', '2.0.0')) -and ([bool]$xl.Run($tag + 'IsNewerVersion', 'v2.0.10', '2.0.9')))
-    [void]$xl.Run($tag + 'SetAppSetting', 'Update', 'Latest', '9.9.9'); [void]$xl.Run($tag + 'ApplyPreset', 'Nexcess')
+    [void]$xl.Run($tag + 'SetAppSetting', 'Update', 'Latest', '9.9.9'); [void]$xl.Run($tag + 'ApplyPreset', $Def)
     Check "settings.ini keeps other settings when the preset changes" (($xl.Run($tag + 'AppSetting', 'Update', 'Latest', '')) -eq '9.9.9')
 
     # Every catalog command has a description (ribbon tooltip + PDF)

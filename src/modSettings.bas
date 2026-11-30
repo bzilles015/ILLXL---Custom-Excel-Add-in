@@ -307,6 +307,11 @@ End Sub
 '------------------------------------------------------------------------------
 ' Test hook - point ILLXL at a temp folder and silence message boxes
 '------------------------------------------------------------------------------
+Public Function ActivePresetName() As String
+    EnsureSettings
+    ActivePresetName = ActivePreset
+End Function
+
 Public Sub SetSettingsRoot(ByVal folder As String, Optional ByVal quiet As Boolean = True)
     SettingsRoot = folder
     QuietLoad = quiet

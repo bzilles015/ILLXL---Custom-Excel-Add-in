@@ -33,6 +33,16 @@ function Check($name, $cond, $detail = '') {
 function Sel($ws, $addr) { $ws.Activate(); [void]$ws.Range($addr).Select() }
 $NONE = -4142
 
+# Expected values come from presets\*.ini (the oracle), not from this script, so
+# the same tests check the Nexcess and the public build. The default preset is
+# _Presets column 1 of the build under test.
+. "$PSScriptRoot\preset-oracle.ps1"
+$Shipped = Get-ShippedPresets $ai
+$Def = $Shipped[0]; $P = Get-Preset $Def $Def
+function Pre($name) { Get-Preset $name $Def }
+function Hex($h) { ConvertTo-XlColor $h }
+"Build under test: default preset '$Def' (ships: $($Shipped -join ', '))"
+
 try {
     # --- Full compile (Debug > Compile). Success greys the menu item out. ------
     $vbe = $xl.VBE; $vbe.ActiveVBProject = $ai.VBProject
@@ -199,8 +209,11 @@ try {
 
     # =========================== PRESETS ======================================
     $pdir = "$root\presets"
-    Check "Presets: 3 shipped presets written on first run" ((Get-ChildItem $pdir -Filter *.ini).Count -eq 3) (Get-ChildItem $pdir | Out-String)
-    Check "Presets: Nexcess is active by default" ((RunV "PresetNames") -contains "Nexcess")
+    Check "Presets: every shipped preset written on first run" ((Get-ChildItem $pdir -Filter *.ini).Count -eq $Shipped.Count) (Get-ChildItem $pdir | Out-String)
+    $diff = @($Shipped | Where-Object { ([IO.File]::ReadAllText("$pdir\$_.ini") -replace "`r`n", "`n").Trim() -ne
+                                        ([IO.File]::ReadAllText("$PresetDir\$_.ini") -replace "`r`n", "`n").Trim() })
+    Check "Presets: written files match presets\*.ini in the repo" ($diff.Count -eq 0) ($diff -join ', ')
+    Check "Presets: $Def is active by default" ((RunV "ActivePresetName") -eq $Def) (RunV "ActivePresetName")
 
     # Friendly keys convert to the exact codes the old hard-coded table used
     $expect = @{ 'Ctrl+Alt+Shift+M'='^%+M'; 'Ctrl+Shift+1'='^+1'; 'Ctrl+Shift+.'='^+.'; 'Alt+Shift+<'='%+<';
@@ -212,10 +225,10 @@ try {
     Check "Keys: friendly -> OnKey codes" ($bad.Count -eq 0) ($bad -join '; ')
     Check "Presets: shipped presets load with no warnings" ((RunV "SettingsWarnings") -eq '') (RunV "SettingsWarnings")
 
-    # Nexcess number cycle step 1 / Auto-Color hardcode = soft blue
+    # Default preset: number cycle step 1 / Auto-Color hardcode color
     $s1.Range("S1").Value2 = 1234
     Sel $s1 "S1"; Run "CycleNumberFormat"
-    Check "Nexcess: number format step 1" ($s1.Range("S1").NumberFormat -eq '_(* #,##0_);_(* (#,##0);_(* "-"_);_(@_)') $s1.Range("S1").NumberFormat
+    Check "${Def}: number format step 1" ($s1.Range("S1").NumberFormat -eq (Get-List $P NumberFormats)[0]) $s1.Range("S1").NumberFormat
     Check "Status: number format step shown"  ([string]$xl.StatusBar -like "ILLXL  Number Format  1/*1,234*") ([string]$xl.StatusBar)
     Run "CycleNumberFormat"
     Check "Status: next press shows step 2"   ([string]$xl.StatusBar -like "ILLXL  Number Format  2/*") ([string]$xl.StatusBar)
@@ -223,26 +236,25 @@ try {
     Check "Status: early timer keeps message" ([string]$xl.StatusBar -like "ILLXL  Number Format  2/*") ([string]$xl.StatusBar)
     Run "ClearStatus"
     Run "AutoColorSelection"
-    Check "Nexcess: hardcode soft blue" ($s1.Range("S1").Font.Color -eq 12611584) $s1.Range("S1").Font.Color
+    Check "${Def}: hardcode color" ($s1.Range("S1").Font.Color -eq (Hex $P.AutoColor.Hardcode)) $s1.Range("S1").Font.Color
 
-    # Switch preset: Bruce Home -> pure blue hardcodes, Bruce Input first
-    [void]$xl.Run($tag + "ApplyPreset", "Bruce Home")
+    # Switch to a different preset: its hardcode color and first input style apply
+    $Alt = if ($Def -eq 'Bruce Home') { 'Banker' } else { 'Bruce Home' }; $A = Pre $Alt
+    [void]$xl.Run($tag + "ApplyPreset", $Alt)
     Sel $s1 "S1"; Run "AutoColorSelection"
-    Check "Bruce Home: hardcode pure blue" ($s1.Range("S1").Font.Color -eq 16711680) $s1.Range("S1").Font.Color
+    Check "${Alt}: hardcode color" ($s1.Range("S1").Font.Color -eq (Hex $A.AutoColor.Hardcode)) $s1.Range("S1").Font.Color
     Sel $s1 "S2"; Run "CycleInputStyle"
-    Check "Bruce Home: input style 1 = warm yellow" ($s1.Range("S2").Interior.Color -eq 13431551) $s1.Range("S2").Interior.Color
-    Check "Active preset remembered in settings.ini" ((Get-Content "$root\settings.ini" -Raw) -match 'ActivePreset=Bruce Home')
+    Check "${Alt}: input style 1 fill" ($s1.Range("S2").Interior.Color -eq (Hex (Get-Field (Get-List $A InputStyles)[0] 1))) $s1.Range("S2").Interior.Color
+    Check "Active preset remembered in settings.ini" ((Get-Content "$root\settings.ini" -Raw) -match "ActivePreset=$Alt")
 
-    # Every shipped preset loads clean (catches typos in the .ini files)
-    foreach ($p in 'Nexcess', 'Bruce Home', 'Banker') {
-        [void]$xl.Run($tag + "ApplyPreset", $p)
-        Check "Shipped preset '$p' loads with no warnings" ((RunV "SettingsWarnings") -eq '') (RunV "SettingsWarnings")
+    # Every shipped preset loads clean (catches typos in the .ini files) and its
+    # number cycle step 1 matches the file - Banker's keeps its en dash
+    foreach ($pn in $Shipped) {
+        [void]$xl.Run($tag + "ApplyPreset", $pn)
+        Check "Shipped preset '$pn' loads with no warnings" ((RunV "SettingsWarnings") -eq '') (RunV "SettingsWarnings")
+        $s1.Range("S5").NumberFormat = "General"; Sel $s1 "S5"; Run "CycleNumberFormat"
+        Check "${pn}: number step 1 matches the file" ($s1.Range("S5").NumberFormat -eq (Get-List (Pre $pn) NumberFormats)[0]) $s1.Range("S5").NumberFormat
     }
-    Sel $s1 "S5"; Run "CycleNumberFormat"
-    Check "Banker: number step 1 keeps en dash" ($s1.Range("S5").NumberFormat -eq ('#,##0_);(#,##0);"' + [char]0x2013 + '"_);@_)')) $s1.Range("S5").NumberFormat
-    [void]$xl.Run($tag + "ApplyPreset", "Bruce Home")
-    Sel $s1 "S6"; Run "CycleNumberFormat"
-    Check "Bruce Home: original public-build number format" ($s1.Range("S6").NumberFormat -eq '#,##0_);(#,##0);"--";@') $s1.Range("S6").NumberFormat
 
     # A partial custom preset: its list replaces Nexcess's, everything else falls back
     Set-Content "$pdir\Custom.ini" -Encoding utf8 -Value "[Info]`nName=Custom`n[NumberFormats]`n1=0.00`n2=0.000`n"
@@ -250,7 +262,7 @@ try {
     Sel $s1 "S3"; $seq = @(); 1..3 | ForEach-Object { Run "CycleNumberFormat"; $seq += $s1.Range("S3").NumberFormat }
     Check "Custom: 2-step cycle wraps" (($seq -join '|') -eq '0.00|0.000|0.00') ($seq -join '|')
     Sel $s1 "S1"; Run "AutoColorSelection"
-    Check "Custom: missing sections fall back to Nexcess" ($s1.Range("S1").Font.Color -eq 12611584) $s1.Range("S1").Font.Color
+    Check "Custom: missing sections fall back to $Def" ($s1.Range("S1").Font.Color -eq (Hex $P.AutoColor.Hardcode)) $s1.Range("S1").Font.Color
 
     # A broken preset: bad lines are skipped + reported, nothing crashes
     Set-Content "$pdir\Broken.ini" -Encoding utf8 -Value ("[Info]`nName=Broken`n[Fills]`n1=Bad | #GGGGGG`n2=Ok | #112233`n" +
@@ -266,16 +278,17 @@ try {
     Sel $s1 "S4"; Run "CycleNumberFormat"
     Check "Broken: invalid number format skipped" ($s1.Range("S4").NumberFormat -eq '#,##0') $s1.Range("S4").NumberFormat
 
-    [void]$xl.Run($tag + "ApplyPreset", "Nexcess")
+    [void]$xl.Run($tag + "ApplyPreset", $Def)
 
     # --- Modules not covered above: formulas, unit tags, borders ---------------
     $s1.Range("U1").Value2 = 100; $s1.Range("V1").Value2 = 110
     Sel $s1 "W1"; Run "InsertPercentChange"
-    Check "PctChange: formula + preset % format" (($s1.Range("W1").Value2 -eq 0.1) -and ($s1.Range("W1").NumberFormat -eq '0.0%;(0.0%);"—";@')) "$($s1.Range('W1').Value2) / $($s1.Range('W1').NumberFormat)"
+    Check "PctChange: formula + preset % format" (($s1.Range("W1").Value2 -eq 0.1) -and ($s1.Range("W1").NumberFormat -eq (Get-List $P PercentFormats)[0])) "$($s1.Range('W1').Value2) / $($s1.Range('W1').NumberFormat)"
     $s1.Range("U3").Value2 = "Revenue"
+    $tags = $P.UnitTags.Value.Split(',')
     Sel $s1 "U3"; Run "CycleUnitTag_Value_Uniform"; Run "CycleUnitTag_Value_Uniform"
-    Check "UnitTag: cycles [#] -> [%]" ($s1.Range("U3").Value2 -eq "Revenue [%]") $s1.Range("U3").Value2
-    Check "Status: unit tag step shown"       (([string]$xl.StatusBar -like "ILLXL  Unit tag  2/*") -and ([string]$xl.StatusBar).EndsWith("[%]")) ([string]$xl.StatusBar)
+    Check "UnitTag: cycles to tag 2 ($($tags[1]))" ($s1.Range("U3").Value2 -eq "Revenue $($tags[1])") $s1.Range("U3").Value2
+    Check "Status: unit tag step shown"       (([string]$xl.StatusBar -like "ILLXL  Unit tag  2/*") -and ([string]$xl.StatusBar).EndsWith($tags[1])) ([string]$xl.StatusBar)
     Run "RemoveUnitTag"
     Check "UnitTag: removed" ($s1.Range("U3").Value2 -eq "Revenue") $s1.Range("U3").Value2
     Sel $s1 "U5"; Run "BorderBottom"
@@ -283,32 +296,34 @@ try {
     $b3 = $s1.Range("U5").Borders(9).Weight
     Check "Border cycle: thin > none > medium" (($b1 -eq 2) -and ($b2 -eq -4142) -and ($b3 -eq -4138)) "$b1 / $b2 / $b3"
     Check "Status: border step named"         ([string]$xl.StatusBar -like "ILLXL  * border  3/*medium") ([string]$xl.StatusBar)
-    Sel $s1 "U7"; Run "ApplyInputNexcess"
-    Check "ApplyInputNexcess by name" ($s1.Range("U7").Interior.Color -eq 13434879) $s1.Range("U7").Interior.Color
+    $gray = (Get-List $P InputStyles) | Where-Object { (Get-Field $_ 0) -eq 'Gray' }
+    Sel $s1 "U7"; Run "ApplyInputGray"
+    Check "ApplyInputGray by name" ($s1.Range("U7").Interior.Color -eq (Hex (Get-Field $gray 1))) $s1.Range("U7").Interior.Color
 
     # --- Ribbon galleries (the logic behind each dropdown) ----------------------
-    Check "Ribbon: number gallery lists 5 steps" ((RunV "GalleryCount" "galNum") -eq 5)
+    $nums = Get-List $P NumberFormats
+    Check "Ribbon: number gallery lists every step" ((RunV "GalleryCount" "galNum") -eq $nums.Count) (RunV "GalleryCount" "galNum")
     $xl.Run($tag + "GalleryLabel", "galNum", 0) | ForEach-Object { $lbl = $_ }
     Check "Ribbon: number gallery shows a formatted sample" ($lbl -match '1,234,568') $lbl
     $s1.Range("Y1").Value2 = 1234567
     Sel $s1 "Y1"; [void]$xl.Run($tag + "GalleryPick", "galNum", 2)
-    Check "Ribbon: pick applies step 3" ($s1.Range("Y1").NumberFormat -eq '_(* #,##0,"K"_);_(* (#,##0,"K");_(* "-"_);_(@_)') $s1.Range("Y1").NumberFormat
+    Check "Ribbon: pick applies step 3" ($s1.Range("Y1").NumberFormat -eq $nums[2]) $s1.Range("Y1").NumberFormat
     Run "CycleNumberFormat"
-    Check "Ribbon: next key press continues at step 4" ($s1.Range("Y1").NumberFormat -eq '_(* #,##0.0,,_);_(* (#,##0.0,,);_(* "-"_);_(@_)') $s1.Range("Y1").NumberFormat
+    Check "Ribbon: next key press continues at step 4" ($s1.Range("Y1").NumberFormat -eq $nums[3 % $nums.Count]) $s1.Range("Y1").NumberFormat
     Sel $s1 "Y3"; [void]$xl.Run($tag + "GalleryPick", "galInput", 1)
-    Check "Ribbon: input style pick (Bruce Input fill)" ($s1.Range("Y3").Interior.Color -eq 13431551) $s1.Range("Y3").Interior.Color
+    Check "Ribbon: input style pick (style 2 fill)" ($s1.Range("Y3").Interior.Color -eq (Hex (Get-Field (Get-List $P InputStyles)[1] 1))) $s1.Range("Y3").Interior.Color
     Run "UndoLastAction"
     Check "Ribbon: gallery pick is undoable" ($s1.Range("Y3").Interior.ColorIndex -eq $NONE)
     Sel $s1 "Y5"; [void]$xl.Run($tag + "GalleryPick", "galTagValue", 2)
-    Check "Ribbon: tag pick" ($s1.Range("Y5").Value2 -eq '[$]') $s1.Range("Y5").Value2
+    Check "Ribbon: tag pick" ($s1.Range("Y5").Value2 -eq $tags[2]) $s1.Range("Y5").Value2
     $sw = $xl.Run($tag + "GallerySwatchFile", "galFill", 1)
     Check "Ribbon: color swatch drawn" ((Test-Path $sw) -and (Get-Item $sw).Length -gt 2000) $sw
     $sw2 = $xl.Run($tag + "GallerySwatchFile", "galFill", 0)
     Check "Ribbon: 'none' swatch drawn" ($sw2 -match '_none_') $sw2
     $plabels = 0..((RunV "GalleryCount" "galPreset") - 1) | ForEach-Object { $xl.Run($tag + "GalleryLabel", "galPreset", $_) }
     Check "Ribbon: preset gallery marks only the active one" ((@($plabels | Where-Object { $_ -match 'active' }).Count -eq 1) -and
-        (@($plabels | Where-Object { $_ -match '^Nexcess.*active' }).Count -eq 1)) ($plabels -join ' | ')
-    Check "Ribbon: tooltip shows the preset's key" ((RunV "ScreentipFor" "CycleNumberFormat") -match 'Ctrl\+Shift\+1') (RunV "ScreentipFor" "CycleNumberFormat")
+        (@($plabels | Where-Object { $_ -match "^$([regex]::Escape($Def)).*active" }).Count -eq 1)) ($plabels -join ' | ')
+    Check "Ribbon: tooltip shows the preset's key" ((RunV "ScreentipFor" "CycleNumberFormat") -match [regex]::Escape($P.Keys.CycleNumberFormat)) (RunV "ScreentipFor" "CycleNumberFormat")
 
     # --- Settings window: drive every page without showing it ------------------
     $uiRoot = "$root\ui"
@@ -316,9 +331,9 @@ try {
     Remove-Item "$uiRoot\presets\Banker.ini"                 # room for Duplicate (max 3)
     $ui = RunV "SettingsUiSelfTest"
     Check "Settings window self-test" ($ui -eq '') $ui
-    [void]$xl.Run($tag + "SetSettingsRoot", $root, $true); [void]$xl.Run($tag + "ApplyPreset", "Nexcess")
+    [void]$xl.Run($tag + "SetSettingsRoot", $root, $true); [void]$xl.Run($tag + "ApplyPreset", $Def)
 
-    Check "Back to Nexcess: no warnings" ((RunV "SettingsWarnings") -eq '') (RunV "SettingsWarnings")
+    Check "Back to ${Def}: no warnings" ((RunV "SettingsWarnings") -eq '') (RunV "SettingsWarnings")
 
     # =========================== COMMAND SEARCH ===============================
     function Top($q) { ([string](RunV "PaletteProbe" $q)).Split(',')[0] }
@@ -329,13 +344,13 @@ try {
     Check "Search: two words both must match"       ((Top "border top") -eq "BorderTop") (RunV "PaletteProbe" "border top")
     Check "Search: no match -> empty"               ((RunV "PaletteProbe" "zzqx") -eq "") (RunV "PaletteProbe" "zzqx")
     Check "Search: never lists itself"              ((RunV "PaletteProbe" "command search") -notmatch 'ShowCommandPalette') (RunV "PaletteProbe" "command search")
-    Check "Search: shows the preset's shortcut"     ((RunV "PaletteProbeKey" "cagr") -eq "Ctrl+Alt+Shift+C") (RunV "PaletteProbeKey" "cagr")
+    Check "Search: shows the preset's shortcut"     ((RunV "PaletteProbeKey" "cagr") -eq $P.Keys.InsertCAGR) (RunV "PaletteProbeKey" "cagr")
     [void]$xl.Run($tag + "RememberCommand", "ApplySumBar"); [void]$xl.Run($tag + "RememberCommand", "InsertCAGR")
     Check "Search: recent first, newest on top"     ((RunV "PaletteProbe" "") -like "InsertCAGR,ApplySumBar,*") (RunV "PaletteProbe" "")
     Check "Search: recent kept in settings.ini"     ((Get-Content "$root\settings.ini" -Raw) -match 'Recent=InsertCAGR,ApplySumBar')
     [void]$xl.Run($tag + "RunCmd", "ShowCommandPalette")
     Check "Search: window opens without error"      ((RunV "UiLastError") -eq "") (RunV "UiLastError")
-    Check "Search: Ctrl+Alt+Shift+Q bound"          ((RunV "ScreentipFor" "ShowCommandPalette") -match 'Ctrl\+Alt\+Shift\+Q') (RunV "ScreentipFor" "ShowCommandPalette")
+    Check "Search: $($P.Keys.ShowCommandPalette) bound" ((RunV "ScreentipFor" "ShowCommandPalette") -match [regex]::Escape($P.Keys.ShowCommandPalette)) (RunV "ScreentipFor" "ShowCommandPalette")
 
     # =========================== USAGE LOG ====================================
     $ulog = "$root\usage.csv"; Remove-Item $ulog -EA SilentlyContinue
