@@ -12,7 +12,7 @@ $xl.AutomationSecurity = 1                       # allow the add-in's macros (ou
 # Watchdog: if a VBA error dialog freezes THIS hidden Excel, kill only its PID
 Add-Type -Namespace W -Name U -MemberDefinition '[DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(System.IntPtr h, out uint p);'
 $xlPid = 0; [void][W.U]::GetWindowThreadProcessId([IntPtr]$xl.Hwnd, [ref]$xlPid)
-$dog = Start-Job { param($p) Start-Sleep 240; Stop-Process -Id $p -Force -EA SilentlyContinue } -ArgumentList $xlPid
+$dog = Start-Job { param($p) Start-Sleep 400; Stop-Process -Id $p -Force -EA SilentlyContinue } -ArgumentList $xlPid
 
 $ai = $xl.Workbooks.Open($AddIn)
 $tag = "'" + $ai.Name + "'!"
@@ -414,6 +414,63 @@ try {
     Cmd "FixMergedCells"
     Check "Merged: protected sheet - Fix refuses, nothing changes" ($m.Range("B2").MergeCells -and ((RunV "UiLastError") -eq "")) ([string]$xl.StatusBar)
     $m.Unprotect()
+
+    # =========================== CLEAN UP NAMES ===============================
+    $nm = $wb.Worksheets.Add(); $nm.Name = "Nm"
+    function AddName($n, $r, $vis = $true) { [void]$wb.Names.Add($n, $r, $vis) }
+    function HasName($n) { try { [void]$wb.Names.Item($n); $true } catch { $false } }
+    AddName "UsedCell" "=Nm!`$A`$1";   $nm.Range("B1").Formula = "=UsedCell*2"
+    AddName "ChainMid" "=Nm!`$A`$3";   AddName "ChainTop" "=ChainMid*1"; $nm.Range("B2").Formula = "=ChainTop"
+    AddName "DeadMid"  "=Nm!`$A`$4";   AddName "DeadTop" "=DeadMid*1"
+    AddName "InCF"     "=Nm!`$A`$5";   [void]$nm.Range("C1:C3").FormatConditions.Add(2, 0, "=InCF>0")
+    AddName "InDV"     "=Nm!`$A`$6:`$A`$7"; $nm.Range("D1").Validation.Add(3, 1, 1, "=InDV")
+    AddName "InString" "=Nm!`$A`$8";   $nm.Range("B3").Formula = '="InString"&"x"'
+    AddName "BrokenOne" "=#REF!*2"
+    AddName "BrokenUsed" "=#REF!";      $nm.Range("B4").Formula = "=IFERROR(BrokenUsed,0)"
+    AddName "ExtOne" "='C:\nowhere\[Other.xlsx]Sheet1'!`$A`$1"
+    AddName "HiddenOne" "=Nm!`$A`$9" $false
+    AddName "Plain" "=Nm!`$A`$10"
+    [void]$nm.Names.Add("Local", "=Nm!`$A`$11"); [void]$s2.Names.Add("Local", "=Nm!`$A`$12")
+    $nm.Range("B5").Formula = "=Local"
+    $nm.PageSetup.PrintArea = "`$A`$1:`$B`$2"
+    $before = $wb.Names.Count
+
+    [void]$xl.Run($tag + "UiAnswer", "cancel"); Sel $nm "A1"; Cmd "CleanUpNames"
+    $rep = $wb.Worksheets.Item("ILLXL Names")
+    function RepStatus($n) { $c = $rep.Columns(1).Find($n, [Type]::Missing, -4163, 1); if ($c) { [string]$c.Offset(0, 2).Value2 } else { '' } }
+    Check "Names: Cancel deletes nothing"            ($wb.Names.Count -eq $before + 1) "$($wb.Names.Count) vs $before"
+    Check "Names: list has every name"               ([int]$rep.Range("A5").End(-4121).Row - 4 -eq $before) $rep.Range("A5").End(-4121).Row
+    Check "Names: used in a cell"                    ((RepStatus "UsedCell") -eq "In use") (RepStatus "UsedCell")
+    Check "Names: used through another used name"    ((RepStatus "ChainMid") -eq "In use")
+    Check "Names: chain of unused names is unused"   (((RepStatus "DeadTop") -eq "Unused") -and ((RepStatus "DeadMid") -eq "Unused"))
+    Check "Names: used in conditional format"        ((RepStatus "InCF") -eq "In use")
+    Check "Names: used in data validation"           ((RepStatus "InDV") -eq "In use")
+    Check "Names: text in quotes isn't a use"        ((RepStatus "InString") -eq "Unused")
+    Check "Names: broken + unused"                   ((RepStatus "BrokenOne") -eq "Unused - broken (#REF!)")
+    Check "Names: broken but used is kept"           ((RepStatus "BrokenUsed") -eq "In use - broken (#REF!)")
+    Check "Names: external link"                     ((RepStatus "ExtOne") -eq "Unused - external link") (RepStatus "ExtOne")
+    Check "Names: hidden"                            ((RepStatus "HiddenOne") -eq "Unused - hidden")
+    Check "Names: Print_Area is built-in"            ((RepStatus "Print_Area") -eq "Excel built-in (kept)")
+    Check "Names: first-use place recorded"          ([string]$rep.Columns(1).Find("UsedCell").Offset(0, 5).Value2 -eq "Nm!B1")
+    Check "Names: 7 found in use"                    ((RunV "NamesUsedCount") -eq 7) (RunV "NamesUsedCount")
+
+    [void]$xl.Run($tag + "UiAnswer", 7); Cmd "CleanUpNames"           # No = broken + external only
+    Check "Names: No deletes broken + external"      (-not (HasName "BrokenOne") -and -not (HasName "ExtOne"))
+    Check "Names: No keeps the other unused"         ((HasName "Plain") -and (HasName "HiddenOne") -and (HasName "DeadTop"))
+    [void]$xl.Run($tag + "UiAnswer", 6); Cmd "CleanUpNames"           # Yes = every unused name
+    Check "Names: Yes deletes every unused name"     (-not ((HasName "Plain") -or (HasName "HiddenOne") -or (HasName "DeadTop") -or (HasName "DeadMid") -or (HasName "InString") -or (HasName "$($s2.Name)!Local")))
+    Check "Names: names in use survive"              ((HasName "UsedCell") -and (HasName "ChainTop") -and (HasName "ChainMid") -and (HasName "InCF") -and (HasName "InDV") -and (HasName "BrokenUsed") -and (HasName "Nm!Local") -and (HasName "Nm!Print_Area"))
+    $rep = $wb.Worksheets.Item("ILLXL Names")
+    Check "Names: Result column says Deleted"        ([string]$rep.Range("G5").Value2 -eq "Deleted") $rep.Range("G5").Value2
+    Check "Names: formulas still work"               (($nm.Range("B1").Text -ne "#NAME?") -and ($nm.Range("B5").Text -ne "#NAME?"))
+    Check "Names: status bar reports"                ([string]$xl.StatusBar -like "*Names: deleted*") ([string]$xl.StatusBar)
+    $xl.DisplayAlerts = $false; $rep.Delete()
+
+    # big workbooks run in their own Excel (tests\names-big.ps1), like real use
+    foreach ($line in (pwsh -NoProfile -File "$PSScriptRoot\names-big.ps1" -AddIn $AddIn 2>&1)) {
+        $line = [string]$line; $line
+        if ($line -like "PASS *") { $script:pass++ } elseif ($line -like "FAIL *" -or $line -like "ERROR*") { $script:fail++ }
+    }
 
     # ============ % CHANGE / GROWTH: the layouts found in real models ============
     $pc = $wb.Worksheets.Add(); $pc.Name = "Pct"

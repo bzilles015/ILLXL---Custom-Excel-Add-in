@@ -473,12 +473,12 @@ Private Sub ReportHits(ByVal hits As Range, ByVal n As Long, ByVal what As Strin
     End If
 End Sub
 
-Private Function SheetIn(ByVal wb As Workbook, ByVal nm As String) As Object
+Public Function SheetIn(ByVal wb As Workbook, ByVal nm As String) As Object
     On Error Resume Next
     Set SheetIn = wb.Sheets(nm)
 End Function
 
-Private Sub StyleHeaderRow(ByVal rng As Range)
+Public Sub StyleHeaderRow(ByVal rng As Range)
     rng.Interior.Color = cfgHdrInsertFill
     rng.Font.Color = cfgHdrInsertFont
     rng.Font.Bold = True

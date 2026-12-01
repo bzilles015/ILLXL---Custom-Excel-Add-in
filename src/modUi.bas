@@ -137,6 +137,7 @@ Public Sub RunCmd(ByVal cmd As String)
         Case "AuditExternalLinks":            AuditExternalLinks
         Case "FindMergedCells":               FindMergedCells
         Case "FixMergedCells":                FixMergedCells
+        Case "CleanUpNames":                  CleanUpNames
         Case "SendReady":                     SendReady
         Case "ToggleIfError":                 ToggleIfError
         Case "ToggleRound":                   ToggleRound

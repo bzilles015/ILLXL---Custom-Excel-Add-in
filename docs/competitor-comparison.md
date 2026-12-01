@@ -64,6 +64,11 @@ All four products merged into one list, with duplicates combined. Old item numbe
 
 My suggested first batch: **1, 2, 3, 4, 5** (about a week), then 8-9.
 
+**Bruce's picks (2026-12-01):**
+- Yes: 1, 3, 5, 8, 16, 17 (must not touch headers), 18, 20, 21
+- Maybe: 2, 12
+- No: 4, 6 (AI does it), 7, 9, 10, 11, 13, 14, 15 (overkill), 19 (keep sheet order manual)
+
 ---
 
 **How sure each claim is:**

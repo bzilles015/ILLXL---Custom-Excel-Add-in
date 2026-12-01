@@ -161,6 +161,7 @@
           <button id="btnLinks" label="External Links" imageMso="EditLinks" tag="AuditExternalLinks" onAction="Rib_Action" getScreentip="Rib_Screentip" getSupertip="Rib_Supertip"/>
           <button id="btnFindMerged" label="Find Merged" imageMso="MergeCellsAcross" tag="FindMergedCells" onAction="Rib_Action" getScreentip="Rib_Screentip" getSupertip="Rib_Supertip"/>
           <button id="btnFixMerged" label="Fix Merged" imageMso="UnmergeCells" tag="FixMergedCells" onAction="Rib_Action" getScreentip="Rib_Screentip" getSupertip="Rib_Supertip"/>
+          <button id="btnNames" label="Clean Up Names" imageMso="NameManager" tag="CleanUpNames" onAction="Rib_Action" getScreentip="Rib_Screentip" getSupertip="Rib_Supertip"/>
           <button id="btnIfError" label="IFERROR On/Off" image="iferror" tag="ToggleIfError" onAction="Rib_Action" getScreentip="Rib_Screentip" getSupertip="Rib_Supertip"/>
           <button id="btnRound" label="ROUND On/Off" image="roundfn" tag="ToggleRound" onAction="Rib_Action" getScreentip="Rib_Screentip" getSupertip="Rib_Supertip"/>
           <button id="btnIndex" label="Sheet Index" image="sheetindex" tag="BuildSheetIndex" onAction="Rib_Action" getScreentip="Rib_Screentip" getSupertip="Rib_Supertip"/>

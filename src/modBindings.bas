@@ -255,6 +255,8 @@ Private Sub LoadCatalog()
         "Highlight and select every merged area on the sheet (the status bar also counts the other sheets). Press again to put the fills back."
     Cmd "FixMergedCells", "Model Tools", "Fix Merged Cells", _
         "Unmerge the highlighted (or selected) merged cells, keep the value, and use Center Across Selection so one-row headers look the same. Ctrl+Z puts them back."
+    Cmd "CleanUpNames", "Model Tools", "Clean Up Names", _
+        "Check every range name for use (formulas, other names, formats, validation, charts, macros), list them all on a sheet, then delete the unused, broken or external ones. Handles workbooks with tens of thousands of names."
     Cmd "SendReady", "Model Tools", "Ready to Send", _
         "Every sheet back to its first cell below the freeze panes (or A1), first sheet shown - before you send a model."
     Cmd "ToggleIfError", "Model Tools", "Wrap / Unwrap IFERROR", _
