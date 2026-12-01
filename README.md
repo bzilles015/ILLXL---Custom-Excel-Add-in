@@ -5,7 +5,7 @@
 
 **50+ keyboard shortcuts. Zero cost. All ILL.**
 
-Tired of paying $125–200/year for WSP Boost, WST Macros, or Macabacus? ILLXL is a free, open-source Excel add-in built specifically for finance professionals — covering everything the paid tools do, plus features they don't.
+Tired of paying $125–360/year for WST Macros or Macabacus? ILLXL is a free, open-source Excel add-in built specifically for finance professionals, inspired by Wall Street Prep's Boost add-in (now discontinued). It covers the formatting and modeling shortcuts the paid tools are known for, plus features they don't have.
 
 ---
 
@@ -21,6 +21,20 @@ Tired of paying $125–200/year for WSP Boost, WST Macros, or Macabacus? ILLXL i
 | **modStyles** | Auto-color, font/fill/color cycles, input styles, header styles, indent, zero-check CF |
 | **modBorders** | Cycle individual borders, apply outline + inside, sum bars |
 | **modUnitTags** | Cycle FAST-standard unit tags ([mln $], [%], [x], [bps], etc.) |
+| **modNames** | Clean Up Names - find unused, broken (#REF!) and external range names, list them, delete them |
+| **modReview** | Distinct Formulas report, Prepare to Share |
+| **modSheets** | Unhide All, gridlines on all sheets, copy a cell's full address |
+
+### What's New in v2.3
+
+All on the ribbon and in Command Search (`Ctrl+Alt+Shift+Q`). None has a default key; assign one in Settings if you want it.
+
+- **Clean Up Names** - finds every range name the workbook doesn't use (it checks formulas, conditional formats, data validation, charts, shapes, pivots and VBA), plus broken `#REF!` and external-link names. You get a report sheet first, then choose: delete all unused, only broken / external, or nothing. Workbooks with tens of thousands of junk names are too slow for Excel to clean, so above 5,000 it writes the list out and `python tools/strip-names.py "<workbook>"` removes them from the file in under a second.
+- **Distinct Formulas** - one sheet listing each formula *pattern* per sheet (a formula copied across a row counts once), with its count, where it's used, a link to the first cell, and flags for one-off formulas and typed-in numbers. 20,000 formulas become a few hundred to review.
+- **Prepare to Share** - lists what it will change (gridlines off on every sheet, comments and notes removed, personal info removed on save, every sheet back to A1) and what you should check yourself (hidden sheets, links to other files, error cells, leftover report sheets). Optionally saves a values-only copy (`<book> - values.xlsx`) next to the file.
+- **Unhide All** - every hidden sheet (very hidden too), row and column in the workbook; filters are cleared. Protected sheets are skipped and named.
+- **Gridlines on all sheets** - one press turns them off everywhere (again to turn them back on).
+- **Copy Cell Address** - copies `[Book.xlsx]Sheet1!B12` for review notes.
 
 ### What's New in v2.2
 
@@ -191,6 +205,12 @@ Default keys (every key can be changed in **Settings > Shortcuts**). Everything 
 | - | **External Link Report** | List every cell and name that links to another file, each with a link to jump to it. |
 | `Ctrl+Alt+M` | **Find Merged Cells** | Highlight and select every merged area on the sheet (the status bar also counts the other sheets). Press again to put the fills back. |
 | `Ctrl+Alt+U` | **Fix Merged Cells** | Unmerge the highlighted (or selected) merged cells, keep the value, and use Center Across Selection so one-row headers look the same. Ctrl+Z puts them back. |
+| - | **Clean Up Names** | Check every range name for use (formulas, other names, formats, validation, charts, macros), list them all on a sheet, then delete the unused, broken or external ones. Handles workbooks with tens of thousands of names. |
+| - | **Unhide All** | Show every hidden sheet (very hidden too), row and column in the workbook, and clear filters. Protected sheets are skipped. |
+| - | **Gridlines On / Off (All Sheets)** | Turn gridlines off on every sheet - or back on when this sheet's are already off. |
+| - | **Copy Cell Address** | Copy the selection's full address ('[Book.xlsx]Sheet'!A1) to the clipboard, for review notes. |
+| - | **Distinct Formulas Report** | List each sheet's formulas grouped by pattern (a formula copied across counts once), with how many cells use it and where. Patterns used once and typed-in numbers are flagged. |
+| - | **Prepare to Share** | Before sending: gridlines off, comments / notes deleted, personal info removed, every sheet to A1 - after listing hidden sheets, links and error cells to check. Optionally saves a values-only copy. |
 | `Ctrl+Alt+Shift+Home` | **Ready to Send** | Every sheet back to its first cell below the freeze panes (or A1), first sheet shown - before you send a model. |
 | `Ctrl+Alt+Shift+F` | **Wrap / Unwrap IFERROR** | Wrap the selected formulas in IFERROR(...,0); press again to take it off. The fallback value is in your preset. |
 | - | **Wrap / Unwrap ROUND** | Wrap the selected formulas in ROUND(...,0); press again to take it off. Digits are in your preset. |
@@ -224,18 +244,23 @@ The shortcut PDF is generated from the same command list and preset files the ad
 
 ## Compared to Paid Alternatives
 
-| Feature | ILLXL | WSP Boost | Macabacus |
+| Feature | ILLXL | WST Macros | Macabacus |
 |---|---|---|---|
-| Price | **Free** | ~$150/yr | ~$200/yr |
-| Number format cycles | ✅ | ✅ | ✅ |
-| Border cycles | ✅ | ✅ | ✅ |
-| Input styles | ✅ | ✅ | ✅ |
-| Custom undo engine | ✅ | ❌ | ❌ |
-| Performance mode | ✅ | ❌ | ❌ |
+| Price | **Free** | $125/yr per PC | ~$200–360/yr per seat |
+| Number / currency / % / date format cycles | ✅ | ✅ | ✅ |
+| Font, fill and border cycles | ✅ | ✅ | ✅ |
+| Auto-color hardcodes, formulas and links | ✅ | ✅ | ✅ |
+| IFERROR wrap, CAGR, % change, growth | ✅ | ✅ | ✅ |
+| Gridlines off on all sheets | ✅ | ✅ | ✅ |
+| Get a model ready to send (comments, hidden sheets, A1) | ✅ | ◐ | ✅ |
+| Command Search (run any command by name) | ✅ | ❌ | ❌ |
+| Performance Mode | ✅ | ❌ | ❌ |
 | FAST unit tags | ✅ | ❌ | ❌ |
-| Zero-check CF | ✅ | ❌ | ❌ |
-| Action logging | ✅ | ❌ | ❌ |
+| Trace precedents / dependents with values | Planned | ✅ | ✅ |
+| Works offline, no license check | ✅ | ❌ | ❌ |
 | Open source | ✅ | ❌ | ❌ |
+
+✅ has it · ◐ partly · ❌ no. ILLXL started as a free take on Wall Street Prep's **Boost** add-in, which WSP has discontinued (it now points users to Macabacus). Prices and features are from the vendors' own pages, December 2026.
 
 ---
 
