@@ -1,6 +1,7 @@
-# Copy the current add-in to Bruce's shared folders. Runs automatically on every
+# Install the current add-in on this PC and copy it to Bruce's shared folders. Runs on every
 # `git push` (.git/hooks/pre-push), or by hand:  pwsh -File tools\publish-copies.ps1
 #
+#   This PC               ->  installs buildILLXL - Nexcess.xlam (skipped while Excel is open)
 #   Company Google Drive  ->  Nexcess add-in + its shortcut PDF
 #   Personal OneDrive     ->  the whole project (tracked files) + both add-ins + both PDFs
 #                             (anything else already in that folder is left alone)
@@ -16,6 +17,18 @@ function Put([string]$src, [string]$dst) {
     New-Item -ItemType Directory -Force (Split-Path $dst) | Out-Null
     if ((Test-Path $dst) -and ((Get-FileHash $src).Hash -eq (Get-FileHash $dst).Hash)) { return 0 }
     Copy-Item $src $dst -Force; return 1
+}
+
+# This PC: install the Nexcess build (Excel must be closed - it locks the add-in)
+$installed = Join-Path $env:APPDATA 'Microsoft\AddIns\ILLXL - Nexcess.xlam'
+if (Get-Process EXCEL -EA SilentlyContinue) {
+    "ILLXL copies: WARNING Excel is open - not installed on this PC (close Excel, then run tools\publish-copies.ps1)"
+} elseif ((Test-Path $installed) -and ((Get-FileHash $nexBuild).Hash -eq (Get-FileHash $installed).Hash)) {
+    "ILLXL copies: this PC - already up to date"
+} else {
+    if (Test-Path $installed) { Copy-Item $installed "$installed.bak" -Force }      # one step back
+    Copy-Item $nexBuild $installed -Force; Unblock-File $installed
+    "ILLXL copies: this PC - installed (previous kept as .xlam.bak)"
 }
 
 # Company drive
