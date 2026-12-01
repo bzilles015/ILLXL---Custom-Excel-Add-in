@@ -167,6 +167,13 @@
           <button id="btnIndex" label="Sheet Index" image="sheetindex" tag="BuildSheetIndex" onAction="Rib_Action" getScreentip="Rib_Screentip" getSupertip="Rib_Supertip"/>
         </group>
 
+        <!-- ============================== WORKBOOK ============================== -->
+        <group id="gWorkbook" label="Workbook">
+          <button id="btnUnhideAll" label="Unhide All" imageMso="SheetUnhide" tag="UnhideAll" onAction="Rib_Action" getScreentip="Rib_Screentip" getSupertip="Rib_Supertip"/>
+          <button id="btnGridAll" label="Gridlines (All)" imageMso="ViewGridlinesToggleExcel" tag="ToggleGridlinesAll" onAction="Rib_Action" getScreentip="Rib_Screentip" getSupertip="Rib_Supertip"/>
+          <button id="btnCopyAddr" label="Copy Address" imageMso="Copy" tag="CopyCellAddress" onAction="Rib_Action" getScreentip="Rib_Screentip" getSupertip="Rib_Supertip"/>
+        </group>
+
         <!-- ============================== TOOLS ============================== -->
         <group id="gTools" label="Tools">
           <button id="btnAbs" label="Absolute Refs" image="refabs" getSupertip="Rib_Supertip" tag="MakeRefsAbsolute" onAction="Rib_Action" getScreentip="Rib_Screentip"/>

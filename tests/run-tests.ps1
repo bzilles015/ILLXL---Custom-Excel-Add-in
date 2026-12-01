@@ -472,6 +472,34 @@ try {
         if ($line -like "PASS *") { $script:pass++ } elseif ($line -like "FAIL *" -or $line -like "ERROR*") { $script:fail++ }
     }
 
+    # =========================== SHEET HELPERS ================================
+    $h1 = $wb.Worksheets.Add(); $h1.Name = "Help1"
+    $h2 = $wb.Worksheets.Add(); $h2.Name = "Help2"; $h3 = $wb.Worksheets.Add(); $h3.Name = "Help3"
+    $h1.Range("A1:A10").Value2 = 1
+    $h1.Range("3:5").EntireRow.Hidden = $true; $h1.Range("C:D").EntireColumn.Hidden = $true
+    $h2.Visible = 0; $h3.Visible = 2                                     # hidden, very hidden
+    Sel $h1 "A1"; Cmd "UnhideAll"
+    Check "Unhide: sheets visible (very hidden too)"  (($h2.Visible -eq -1) -and ($h3.Visible -eq -1)) "$($h2.Visible) $($h3.Visible)"
+    Check "Unhide: rows + columns visible"            ((-not $h1.Range("A4").EntireRow.Hidden) -and (-not $h1.Range("C1").EntireColumn.Hidden))
+    Check "Unhide: status counts"                     ([string]$xl.StatusBar -like "*Unhide All: 2 sheets (1 very hidden), 3 rows, 2 columns on 1 sheet*") ([string]$xl.StatusBar)
+    Cmd "UnhideAll"
+    Check "Unhide: again = nothing hidden"            ([string]$xl.StatusBar -like "*nothing hidden*") ([string]$xl.StatusBar)
+    $h1.Range("A12").Value2 = "x"; [void]$h1.Range("A1:A12").AutoFilter(1, "x")
+    Cmd "UnhideAll"
+    Check "Unhide: filter cleared, rows back"         ((-not $h1.FilterMode) -and (-not $h1.Range("A2").EntireRow.Hidden)) ([string]$xl.StatusBar)
+    $h1.AutoFilterMode = $false
+
+    Sel $h1 "A1"; $xl.ActiveWindow.DisplayGridlines = $true; Cmd "ToggleGridlinesAll"
+    $views = @($xl.ActiveWindow.SheetViews | Where-Object { $_.Sheet.Type -eq -4167 })
+    Check "Gridlines: off on every sheet"             (@($views | Where-Object { $_.DisplayGridlines }).Count -eq 0)
+    Cmd "ToggleGridlinesAll"
+    Check "Gridlines: second press turns them on"     (@($views | Where-Object { -not $_.DisplayGridlines }).Count -eq 0)
+
+    Sel $h1 "B2:C3"; Cmd "CopyCellAddress"
+    Check "Copy address: book + sheet + range"        ((RunV "LastCopiedAddress") -eq $h1.Range("B2:C3").Address($false, $false, 1, $true)) (RunV "LastCopiedAddress")
+    Check "Copy address: looks like [Book]Help1!B2:C3" ((RunV "LastCopiedAddress") -eq "[$($wb.Name)]Help1!B2:C3") (RunV "LastCopiedAddress")
+
+
     # ============ % CHANGE / GROWTH: the layouts found in real models ============
     $pc = $wb.Worksheets.Add(); $pc.Name = "Pct"
     function F($a) { $pc.Range($a).Formula }

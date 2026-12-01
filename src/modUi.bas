@@ -138,6 +138,9 @@ Public Sub RunCmd(ByVal cmd As String)
         Case "FindMergedCells":               FindMergedCells
         Case "FixMergedCells":                FixMergedCells
         Case "CleanUpNames":                  CleanUpNames
+        Case "UnhideAll":                     UnhideAll
+        Case "ToggleGridlinesAll":            ToggleGridlinesAll
+        Case "CopyCellAddress":               CopyCellAddress
         Case "SendReady":                     SendReady
         Case "ToggleIfError":                 ToggleIfError
         Case "ToggleRound":                   ToggleRound
@@ -434,6 +437,10 @@ Public Sub UiAnswer(ByVal a As Variant)
     End If
     Answers.Add a
 End Sub
+
+Public Function UiTesting() As Boolean
+    UiTesting = TestMode
+End Function
 
 Public Function UiShown() As String
     UiShown = "" & Shown

@@ -257,6 +257,12 @@ Private Sub LoadCatalog()
         "Unmerge the highlighted (or selected) merged cells, keep the value, and use Center Across Selection so one-row headers look the same. Ctrl+Z puts them back."
     Cmd "CleanUpNames", "Model Tools", "Clean Up Names", _
         "Check every range name for use (formulas, other names, formats, validation, charts, macros), list them all on a sheet, then delete the unused, broken or external ones. Handles workbooks with tens of thousands of names."
+    Cmd "UnhideAll", "Model Tools", "Unhide All", _
+        "Show every hidden sheet (very hidden too), row and column in the workbook, and clear filters. Protected sheets are skipped."
+    Cmd "ToggleGridlinesAll", "Model Tools", "Gridlines On / Off (All Sheets)", _
+        "Turn gridlines off on every sheet - or back on when this sheet's are already off."
+    Cmd "CopyCellAddress", "Model Tools", "Copy Cell Address", _
+        "Copy the selection's full address ('[Book.xlsx]Sheet'!A1) to the clipboard, for review notes."
     Cmd "SendReady", "Model Tools", "Ready to Send", _
         "Every sheet back to its first cell below the freeze panes (or A1), first sheet shown - before you send a model."
     Cmd "ToggleIfError", "Model Tools", "Wrap / Unwrap IFERROR", _
