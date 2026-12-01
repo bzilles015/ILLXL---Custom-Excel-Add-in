@@ -1,5 +1,71 @@
 # ILLXL vs. Macabacus, Boost, WST Macros, OAK and other modeling add-ins (2026-11-30)
 
+## Consolidated review list (2026-12-01)
+
+All four products merged into one list, with duplicates combined. Old item numbers are in [brackets]. Tick the ones to build.
+
+**A. Auditing and review**
+
+| # | Item | What it does | Size |
+|---|---|---|---|
+| 1 | **Pro Precedents / Dependents** [2] | A list of every input to the active cell, with its value. Arrows move through it, Enter jumps there, Esc comes back. Macabacus, WST and OAK all have one; it's ILLXL's biggest gap. | 2-3 days |
+| 2 | **Model Check report** [5, 21] | One button runs every check: hardcodes, inconsistent formulas, external links, merged cells, error cells, constant formulas (=100*1.05), formulas pointing at blanks, broken names. Output is one clickable sheet plus a formula/constant/error count. | 2-3 days |
+| 3 | **Distinct Formulas report** [18] | Lists each unique formula pattern with its count, so 20,000 formulas become a few hundred to review. | 1 day |
+| 4 | **Map View** [19] | Temporarily colors the sheet by label / number / formula, and flags any formula that differs from the one on its left. Press again to clear. | 1 day |
+| 5 | **Names cleanup** [20] | Reports and deletes unused, #REF!, hidden and external range names. | 1 day |
+| 6 | **Compare two versions** [23] | Cell-by-cell difference report between two sheets or files. | 2-3 days |
+| 7 | **Subset Sum Finder** [13] | Select numbers and a target; it finds which ones add up to it. For recs and tie-outs. | 1 day |
+
+**B. Before sending**
+
+| # | Item | What it does | Size |
+|---|---|---|---|
+| 8 | **Prepare to Share** [3, 16] | Extends Ready to Send: hide gridlines, remove comments, list hidden sheets and metadata (report first, then change), and optionally save a values-only copy. | 1-2 days |
+| 9 | **Save Next Version** [4] | "Model v3.xlsx" → "Model v4.xlsx" (also bumps dates like 11-30). | ½ day |
+
+**C. Formulas and formatting**
+
+| # | Item | What it does | Size |
+|---|---|---|---|
+| 10 | **Anchor cycle on a selection** [6] | `$A$1 → A$1 → $A1 → A1` across many cells at once (Excel's F4 only does one formula while editing). | Small |
+| 11 | **Copy exact formula** [12] | Copy formulas right / down without the references shifting. Excel has no native key for this. | Small |
+| 12 | **Auto-Color the whole workbook** [14] | Today's Auto-Color, run on every sheet, with a report of what changed. | Small |
+| 13 | **Add current format to a cycle** [7] | One key adds the active cell's number format to the matching cycle in your preset. | Small |
+| 14 | **Format paintbrush** [9] | Capture a cell's look once, apply it later anywhere, including other workbooks. Note: overlaps Format Painter, so check it against rule "skip what Excel already covers". | Small |
+| 15 | **Footnote cycle** [11] | Superscript markers ¹ ² ³ or (a) (b). Niche. | Small |
+
+**D. Sheet helpers** [15, 22] (small each, pick any)
+
+| # | Item |
+|---|---|
+| 16 | Unhide every row, column and sheet |
+| 17 | Remove fill and font colors (then re-run Auto-Color) |
+| 18 | Toggle gridlines on all sheets |
+| 19 | Sort sheets by name |
+| 20 | Remove unused number formats |
+| 21 | Copy the cell's full address ('[Book]Sheet'!A1) for review notes |
+
+**Already decided: skip** (from earlier sessions)
+
+- **Fast Fill Right / Down**: tried and dropped before. Excel's Ctrl+R / Ctrl+D already cover it (your rule: skip what Excel already does). I had wrongly put it first on the list on 11-30.
+- **F4 repeat, smart cycle start, reverse cycle keys**: decided against 11-30 (over-engineered).
+- **Smart CAGR / SUM prefill**: skipped 11-30.
+- **Header style changes**: decided against.
+- **Centering with accounting format**: settled; don't reopen.
+
+**Recommend skip** (new, for you to confirm)
+
+- **Paste and insert** [8]: Excel already has Ctrl+Shift+= after a copy (Insert Copied Cells).
+- **Auto Fill to the data edge, first / last sheet**: Ctrl+R / Ctrl+D and Ctrl+PgUp / PgDn cover these.
+- **Key clash warning on first press** [10]: hard, and you've already checked the clashes.
+- **Formula utilities and fill blanks with zeros** [17]: low value.
+- **OAK's formula optimizer, full reconstruction tree, regex Smart Replace, review issues log**: big builds, little daily use.
+- **PowerPoint links, charts, market data**: separate products.
+
+My suggested first batch: **1, 2, 3, 4, 5** (about a week), then 8-9.
+
+---
+
 **How sure each claim is:**
 - **[site]**: the vendor's own page or guide, read today.
 - **[review]**: user reviews (G2, Capterra) or third-party write-ups.
