@@ -58,6 +58,40 @@
 | | Market data / SEC filings | — | — | ✅ =BOOST(), 10-K wizard [review] |
 | **Cost** | | **free** | paid | gone |
 
+## WST Macros & Shortcuts (Wall Street Training), v7.3
+
+Source: https://wallst.training/macros/ and its features PDF (read today). **$125/yr for one PC, $225 for two**, free with a $600+ WST course. Windows only, needs .NET 4.8 and an internet license check, and warns that OneDrive or network folders can break it. "100+ shortcuts".
+Several ILLXL commands share its names (CAGR, % Change, Equals Left, Growth Rate, F1 off, Ctrl+Alt+H/K style scaling), so it looks like part of ILLXL's lineage.
+
+| WST has | ILLXL today |
+|---|---|
+| Dollar / number / % / multiple / bps / sq ft formats; "Year/Month/Q" labels | ✅ cycles (bps and sq ft not in the default presets, but can be added in Settings) |
+| Fills (yellow, white, red, orange, green), font colors | ✅ fill / font color cycles |
+| Bottom / top / left / right / inside / double outside / gray borders, accounting underlines | ✅ border cycles, sum bar, double sum bar |
+| Center no merge, align left / right | ✅ Center Across Selection |
+| IFERROR wrap, CAGR, % change, equals left, growth, divide / multiply ×100 / ×1000 | ✅ (plus ROUND wrap) |
+| Insert AVERAGE / PRODUCT / divide / subtract formula | ◐ SUM and AVERAGE only |
+| **Toggle anchoring** ($ cycle) | ◐ absolute / relative only |
+| Toggle negative, text case | ✅ |
+| **Wrap ( ) around formula; add / remove "="; multiply a formula by zero, then remove it** | — |
+| **Copy exact formula right / down / left / up** (references don't shift) | — |
+| **Auto Fill right / down / left / up** (to the edge of the data) | — |
+| **Copy-paste formula one-to-many / block many-to-many** | — |
+| **Select hardcodes / formulas / other-sheet references** | ◐ hardcodes-in-formulas audit (a different thing) |
+| **WST Trace Precedents / Dependents + formula auditing tool** | — |
+| Auto blue / black (/ green) on the sheet or **all worksheets** | ◐ Auto-Color works on the selection |
+| White / blue-black / red-green conditional formats | ◐ zero-check |
+| **Toggle gridlines**, zoom +15% / 400%, AutoFit width / height | — |
+| **Go to first / last / middle sheet, select all sheets**, outline levels | — |
+| Worksheet index, sort sheets by name, reverse sheet order | ◐ Sheet Index only |
+| **Remove unused number formats**, reset used ranges | ◐ Clean Up Styles (styles, not number formats) |
+| "Vanity reset" (all sheets to A1) / **save a values-only copy** | ◐ Ready to Send (no values-only copy) |
+| Text: trim, formula as a comment, comment tools, move the negative sign to the front | — |
+| Plus-one counter, increment down, **fill blanks with zeros** | — |
+| **Subset Sum Finder** (which cells add up to X) and copy the selection's sum | — |
+| Chart: nudge, XY scatter labels, center the plot area | — (out of scope) |
+| F1 off, auto "--" → en dash | ✅ F1 off; — no dash autocorrect |
+
 ## What ILLXL could add (to review)
 
 Ranked by my guess at value for your day-to-day work, with rough size.
@@ -74,6 +108,15 @@ Ranked by my guess at value for your day-to-day work, with rough size.
 10. **Key clash warning on first press**: ILLXL can't detect other add-ins' keys at run time; Macabacus does it inside its own process. *Hard, low value*, given you checked the clashes today.
 11. **Footnote cycle**: superscript markers (¹ ² ³ or (a) (b)). *Small, niche.*
 
+**Added after reading WST Macros:**
+
+12. **Copy exact formula right / down**: copy without references shifting (Macabacus and WST both have it). *Small.*
+13. **Subset Sum Finder**: select numbers and a target, and it finds which ones add up to it. Great for recs and tie-outs. *Medium; 1 day (with a size cap).*
+14. **Auto-Color the whole workbook**, not just the selection, with a report of what changed. *Small.*
+15. **Sheet tools**: first / last sheet, toggle gridlines on all sheets, sort sheets, remove unused number formats. *Small each.*
+16. **Save a values-only copy** for sending ("vanity save as values"). It pairs with Prepare to Share (#3). *Small.*
+17. **Fill blanks with zeros / formula utilities** (wrap in ( ), add or remove "=", ×0 toggle). *Small; low priority.*
+
 **Skip:** PowerPoint linking, charts and market data. Those are separate products.
 
 **Where ILLXL is already ahead:** it's free, every key and cycle is editable in presets, and it adds Command Search, Performance Mode, unit tags, merged cell fixing, the evidence-based % change, the sheet index and a local usage log. It also loads fast, which is the most common complaint about Macabacus.
@@ -85,4 +128,5 @@ Ranked by my guess at value for your day-to-day work, with rough size.
 - Macabacus Quick Start Guide (LSEG): https://lseg.com/content/dam/marketing/en_us/documents/learning-centre/macabacus-start-guide.pdf
 - Boost discontinued: https://help.wallstreetprep.com/en/articles/9712983-how-do-i-get-access-to-the-boost-add-in-or-macabacus-plugin
 - WST Macros install guide: https://www.adventuresincre.com/wp-content/uploads/2016/03/Excel-Add-In-Instructions.pdf
+- WST Macros page + v7.3 features PDF: https://wallst.training/macros/ , https://wallst.training/resources/WST%20Macros%20Add-In%20Features.pdf
 - Reviews: https://g2.com/products/corporate-finance-institute-macabacus/reviews , https://www.capterra.com/p/10011368/Macabacus/reviews/ , https://deckary.com/blog/macabacus-review
