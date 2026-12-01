@@ -1,4 +1,4 @@
-# ILLXL vs. Macabacus, Boost and other modeling add-ins (2026-11-30)
+# ILLXL vs. Macabacus, Boost, WST Macros, OAK and other modeling add-ins (2026-11-30)
 
 **How sure each claim is:**
 - **[site]**: the vendor's own page or guide, read today.
@@ -92,6 +92,44 @@ Several ILLXL commands share its names (CAGR, % Change, Equals Left, Growth Rate
 | Chart: nudge, XY scatter labels, center the plot area | — (out of scope) |
 | F1 off, auto "--" → en dash | ✅ F1 off; — no dash autocorrect |
 
+## OAK (Operis Analysis Kit) 5.8
+
+Source: https://www.operisanalysiskit.com (feature, pricing and support pages, read today). It is **a model-*review* tool, not a shortcut pack**: "30+ tools" for auditors. **£311.66/yr** subscription, 30-day trial, Windows click-to-run Excel only, online license check (3-day offline grace). Shortcuts are user-assigned, and none are preset.
+
+| OAK tool | What it does | Could ILLXL do it (VBA)? |
+|---|---|---|
+| **Distinct formulas summary** | Lists every *unique* formula (by R1C1 shape) with how often it occurs and its complexity | **Yes, easily.** R1C1 grouping is cheap. High value: a 20,000-formula model is maybe 300 distinct ones to review. |
+| **Map / Map View** | Color-codes the sheet: label, number, formula, *formula different from the one on its left* | **Yes.** A temporary colored overlay (like Find Merged's highlight and restore), or a map sheet. Shows breaks in a row at a glance. |
+| **Model summary** | Counts formulas, constants, errors, very hidden sheets | **Yes, easily.** It belongs in the "One Model Check report". |
+| **Summary of referred constants** | Constant cells that formulas use (the real inputs) | **Yes.** Pairs with Auto-Color. |
+| **Search** | Error cells, constant formulas (=100*1.05), formulas that refer to blank cells, unreferenced cells, merged cells, array or spilled formulas, hardcodes in formulas | **Mostly yes.** Hardcodes and merged cells already exist. Blank references and constant formulas are easy. Unreferenced cells is medium (needs dependents across sheets). |
+| **Risk analysis** | Scores formulas by error risk (length, nesting, mixed references...) | ◐ A simple version (long, nested, hardcoded or blank-referencing formulas) is possible. |
+| **Formula Explorer / Reconstruct** | Step through every precedent branch; break functions into arguments; preview pruning | ◐ A precedents list with values and jumps (backlog #2) yes. The full tree and reconstruction are big. |
+| **Fan Out Precedents** | Compare the precedents of two formulas to see why they differ | ◐ Possible after #2. |
+| **Optimize formula** | 50 rules to simplify formulas | — Too big; low value. |
+| **Circularities** | Find and explain circular references | ◐ List the circular chain with Excel's CircularReference walk. Medium. |
+| **Compare workbooks / sheets** | Cell-by-cell differences between two versions, ignoring moved rows | ◐ **A version-to-version diff report is very doable** (the cross-build test already does this in Python). "Ignore moved rows" is the hard part; a first version can match on row labels. |
+| **Review issues log** | Keep review comments as issues inside the workbook; export / import | ◐ Doable (a hidden issues table plus a report), but threaded comments may be enough. |
+| **Worksheet manager** | Group sheets by criteria; set protection, calculation and visibility in one go; rename sheets by find / replace | **Yes.** Fits "Sheet tools". |
+| **Unhide everything** | Every hidden row, column and sheet on the sheet or workbook | **Yes, easily.** |
+| **Remove color formatting** | Strip fills and font colors from a sheet or workbook | **Yes, easily.** (Then re-apply Auto-Color.) |
+| **Copy literal** | Copy formulas without references shifting | **Yes.** Same as "copy exact formula" (#12). |
+| **Copy address** | Copy the full path of a cell ('[Book]Sheet'!A1) for review notes | **Yes, trivial.** |
+| **Transpose keeping references** | Rotate a block and keep formulas pointing at the right cells | ◐ Medium. |
+| **Range-name tools** | Names report, apply / un-apply names, rename across formulas, localize, **remove #REF! names** | **Yes** for the report and cleanup (unused, #REF!, hidden and external names). This fits your "keep named ranges to a minimum" rule. |
+| **Insert / delete rows keeping consistency** | Insert inside a table without breaking left-to-right formulas | ◐ Medium. |
+| **Smart Replace** | Replace a formula *pattern* (regex) across the workbook | ◐ Medium; risky without preview. |
+| **Delete unused styles, F1 off, color shortcuts** | — | ✅ Already in ILLXL |
+
+**Best ideas to take from OAK** (added to the list below as 18-23):
+
+18. **Distinct Formulas report**: one sheet listing each unique formula pattern, its count, and links to examples. *~1 day.*
+19. **Map View**: color the sheet by type, plus "formula breaks from the left"; press again to clear. *~1 day; reuses the Find Merged highlight-and-restore code.*
+20. **Names cleanup**: report and delete unused, #REF!, hidden and external names. *~1 day.*
+21. **Search pack**: error cells, constant formulas, formulas that refer to blank cells. Selects them like Find Hardcodes does. *~½ day each; they slot into the Model Check report (#9).*
+22. **Unhide all, remove color formatting, copy address**: quick review helpers. *small.*
+23. **Compare two versions**: a cell-by-cell difference report between two sheets or files. *2-3 days for a good version.*
+
 ## What ILLXL could add (to review)
 
 Ranked by my guess at value for your day-to-day work, with rough size.
@@ -129,4 +167,5 @@ Ranked by my guess at value for your day-to-day work, with rough size.
 - Boost discontinued: https://help.wallstreetprep.com/en/articles/9712983-how-do-i-get-access-to-the-boost-add-in-or-macabacus-plugin
 - WST Macros install guide: https://www.adventuresincre.com/wp-content/uploads/2016/03/Excel-Add-In-Instructions.pdf
 - WST Macros page + v7.3 features PDF: https://wallst.training/macros/ , https://wallst.training/resources/WST%20Macros%20Add-In%20Features.pdf
+- OAK (Operis): https://www.operisanalysiskit.com/spreadsheet-software/ , https://www.operisanalysiskit.com/oak-price/ , https://www.operisanalysiskit.com/oak-support-3/
 - Reviews: https://g2.com/products/corporate-finance-institute-macabacus/reviews , https://www.capterra.com/p/10011368/Macabacus/reviews/ , https://deckary.com/blog/macabacus-review
