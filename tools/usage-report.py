@@ -1,4 +1,4 @@
-"""Summarise ILLXL's usage log.
+"""Summarize ILLXL's usage log.
 
     python -I tools/usage-report.py [path\\to\\usage.csv]
         (default: %APPDATA%\\ILLXL\\usage.csv, plus usage.old.csv if present)

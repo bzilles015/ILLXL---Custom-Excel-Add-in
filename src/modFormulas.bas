@@ -43,13 +43,13 @@ Sub InsertCAGR()
     Set host = Selection
 
     StoreIt beginCell, UiPick("Select the BEGINNING value cell:", "CAGR - Beginning Value", 8)
-    If Not IsObject(beginCell) Then Exit Sub                          ' cancelled
+    If Not IsObject(beginCell) Then Exit Sub                          ' canceled
     StoreIt endCell, UiPick("Select the ENDING value cell:", "CAGR - Ending Value", 8)
     If Not IsObject(endCell) Then Exit Sub
 
     periods = UiPick("Number of periods (= end year minus start year)" & vbCrLf & _
                      "e.g. 2023 to 2026 = 3 periods, NOT 4", "CAGR Periods", 1, 5)
-    If VarType(periods) = vbBoolean Then Exit Sub                     ' cancelled
+    If VarType(periods) = vbBoolean Then Exit Sub                     ' canceled
     If periods <= 0 Then
         UiMsg "Periods must be greater than 0.", vbExclamation
         Exit Sub
@@ -238,7 +238,7 @@ Sub ApplyGrowthRate()
     If IsObject(rate) Then
         rateStr = RefFrom(tgt, rate.Cells(1, 1), True)          ' locked, sheet-qualified
     ElseIf VarType(rate) = vbBoolean Then
-        Exit Sub                                                ' cancelled
+        Exit Sub                                                ' canceled
     Else
         rateStr = NumText(CDbl(rate))
     End If
@@ -282,7 +282,7 @@ Private Sub InsertQuickFunction(ByVal fn As String, ByVal title As String)
     Dim host As Range, src As Variant
     Set host = Selection
     StoreIt src, UiPick("Select range to " & fn & ":", title, 8)
-    If Not IsObject(src) Then Exit Sub                                ' cancelled
+    If Not IsObject(src) Then Exit Sub                                ' canceled
 
     BeginMacroWithUndo host
     host.Formula = "=" & fn & "(" & RefFrom(host, src) & ")"

@@ -1,4 +1,4 @@
-# ILLXL full matrix - every command x every kind of selection, plus a behaviour
+# ILLXL full matrix - every command x every kind of selection, plus a behavior
 # check for each macro the regression suite doesn't already cover.
 #   pwsh -File tests\run-matrix.ps1 [-AddIn path]
 param([string]$AddIn = "$PSScriptRoot\..\build\ILLXL - Nexcess.xlam")
@@ -96,7 +96,7 @@ try {
     }
     "crash matrix done: $($script:pass) checks passed, $($script:fail) failed"
 
-    # =============================== PART 2: BEHAVIOUR ================================
+    # =============================== PART 2: BEHAVIOR ================================
     $ws = $empty; $ws.Activate(); $ws.Cells.Clear()
     $s2 = $wb.Worksheets.Add(); $s2.Name = 'Other'; $ws.Activate()
 

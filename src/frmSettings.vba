@@ -403,8 +403,8 @@ Private Function NewLabel(ByVal parent As Object, ByVal caption As String, ByVal
     Set NewLabel = c
 End Function
 
-' Flat button = background label + vertically centred caption label (MSForms
-' labels can't centre text vertically). Both forward clicks under one id.
+' Flat button = background label + vertically centered caption label (MSForms
+' labels can't center text vertically). Both forward clicks under one id.
 Private Sub NewButton(ByVal parent As Object, ByVal id As String, ByVal caption As String, ByVal l As Single, _
                       ByVal t As Single, ByVal w As Single, ByVal h As Single, Optional ByVal kind As String = "B")
     Dim bg As MSForms.Label, cap As MSForms.Label
@@ -455,7 +455,7 @@ Private Sub PaintSwatch(ByVal id As String, ByVal hexValue As String)
     Dim bg As MSForms.Label, cap As MSForms.Label, clr As Long
     Set bg = BtnBg(id): Set cap = BtnCap(id)
     cap.Font.Size = 7: cap.ForeColor = cMuted: cap.Caption = ""
-    cap.Top = bg.Top + (bg.Height - 11) / 2: cap.Height = 11  ' small text, re-centred
+    cap.Top = bg.Top + (bg.Height - 11) / 2: cap.Height = 11  ' small text, re-centered
     Select Case LCase$(Trim$(hexValue))
         Case "none":   bg.BackColor = cBg: cap.Caption = "none"
         Case "stripe": bg.BackColor = RGB(230, 230, 230): cap.Caption = "////"

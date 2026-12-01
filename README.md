@@ -41,7 +41,7 @@ All on the ribbon and in Command Search (`Ctrl+Alt+Shift+Q`). None has a default
 - **Find / Fix Merged Cells** (`Ctrl+Alt+M` / `Ctrl+Alt+U`, or Model Tools on the ribbon) - highlight and select every merged area (the status bar counts the other sheets too), then unmerge them in one go. Values stay put, centered one-row headers become Center Across Selection so they look the same, and Ctrl+Z puts the merges back.
 - **Smarter % Change** - next to a variance column it compares that column's two cells (Forecast vs Budget, or the earlier year as the base); otherwise it uses the nearest data columns and skips hidden and empty spacer / label columns. Built from 2,482 real % formulas - it picks the same cells as the author in 2,480. Growth Rate skips spacer columns too.
 - **Fewer popups** - messages that only report something (audit results, "select one cell", "up to date"...) now show in the status bar instead of a box you have to click.
-- **Usage log** - each command adds a line to `%APPDATA%\ILLXL\usage.csv` (no cell values or file names; stays on your PC; `UsageLog=0` under `[General]` in settings.ini turns it off). `python tools/usage-report.py` summarises it.
+- **Usage log** - each command adds a line to `%APPDATA%\ILLXL\usage.csv` (no cell values or file names; stays on your PC; `UsageLog=0` under `[General]` in settings.ini turns it off). `python tools/usage-report.py` summarizes it.
 
 ### What's New in v2.1
 
@@ -226,7 +226,7 @@ Requires Windows, Excel, Python 3, and Excel's *Trust access to the VBA project 
 pwsh -File build.ps1 -Edition Public     # -> build\ILLXL.xlam (Bruce Home preset by default)
 pwsh -File install.ps1 -Edition Public   # close Excel first; installs to %APPDATA%\Microsoft\AddIns
 pwsh -File tests\run-tests.ps1            # regression tests (hidden Excel)
-pwsh -File tests\run-matrix.ps1           # every command x 10 kinds of selection + behaviour checks
+pwsh -File tests\run-matrix.ps1           # every command x 10 kinds of selection + behavior checks
 pwsh -File tests\keys-live.ps1            # presses every shortcut for real (visible Excel, ~1 min)
 python -I tools\make-pdf.py "Bruce Home" docs\ILLXL_Shortcut_Reference.pdf
 python -I tools\make-readme.py            # README shortcut tables from the same sources

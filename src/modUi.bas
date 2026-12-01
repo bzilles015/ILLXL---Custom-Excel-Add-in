@@ -211,7 +211,7 @@ Public Sub UiNote(ByVal text As String, Optional ByVal withBeep As Boolean = Fal
     FlashStatus "ILLXL  " & text
 End Sub
 
-' Plain text box. Returns "" when cancelled.
+' Plain text box. Returns "" when canceled.
 Public Function UiInput(ByVal prompt As String, ByVal title As String, Optional ByVal default As String = "") As String
     UsagePopup prompt
     If TestMode Then
@@ -225,7 +225,7 @@ Public Function UiInput(ByVal prompt As String, ByVal title As String, Optional 
 End Function
 
 ' Excel's InputBox: kind 1 = number, 8 = cell/range, 9 = number OR range.
-' Returns a Double, a Range, or False when cancelled. In test mode a range
+' Returns a Double, a Range, or False when canceled. In test mode a range
 ' answer is an address on the active sheet ("B2", "Sheet2!A1:A5").
 Public Function UiPick(ByVal prompt As String, ByVal title As String, ByVal kind As Long, _
                        Optional ByVal default As Variant) As Variant
@@ -251,7 +251,7 @@ Public Function UiPick(ByVal prompt As String, ByVal title As String, ByVal kind
     ElseIf IsEmpty(Picked) Then
         UiPick = False
     Else
-        UiPick = Picked                              ' a number, or False = cancelled
+        UiPick = Picked                              ' a number, or False = canceled
     End If
 End Function
 
@@ -289,7 +289,7 @@ Public Function FormatDetail(ByVal fmt As String) As String
 End Function
 
 '------------------------------------------------------------------------------
-' Q03 - File dialogs (False when cancelled)
+' Q03 - File dialogs (False when canceled)
 '------------------------------------------------------------------------------
 Public Function UiOpenFile(ByVal filter As String, ByVal title As String) As Variant
     If TestMode Then UiOpenFile = NextAnswer(False) Else UiOpenFile = Application.GetOpenFilename(filter, , title)

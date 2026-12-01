@@ -184,13 +184,13 @@ End Sub
 '------------------------------------------------------------------------------
 ' P05 - ImportPreset - copy a shared .ini into the presets folder
 '     Uses the [Info] Name inside the file. At MAX_PRESETS, asks which to replace.
-'     Returns the imported preset's name ("" if cancelled).
+'     Returns the imported preset's name ("" if canceled).
 '------------------------------------------------------------------------------
 Public Function ImportPreset() As String
     Dim src As Variant, txt As String, nm As String, names As Variant, ans As String, i As Long
     ImportPreset = ""
     src = UiOpenFile("ILLXL preset (*.ini),*.ini", "Import ILLXL preset")
-    If VarType(src) = vbBoolean Then Exit Function   ' cancelled
+    If VarType(src) = vbBoolean Then Exit Function   ' canceled
 
     txt = ReadUtf8(CStr(src))
     nm = IniValue(ParseIni(txt), "Info", "Name", "")
@@ -491,7 +491,7 @@ Public Function PresetToText(ByVal data As Object) As String
             done(parts(0)) = True
         End If
     Next s
-    For Each sec In data.Keys                       ' anything unrecognised is kept, not lost
+    For Each sec In data.Keys                       ' anything unrecognized is kept, not lost
         If Not done.Exists(sec) Then out = out & SectionText(sec, "", data(sec))
     Next sec
     PresetToText = out

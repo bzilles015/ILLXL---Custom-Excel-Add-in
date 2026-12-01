@@ -44,7 +44,7 @@ function Hex($h) { ConvertTo-XlColor $h }
 "Build under test: default preset '$Def' (ships: $($Shipped -join ', '))"
 
 try {
-    # --- Full compile (Debug > Compile). Success greys the menu item out. ------
+    # --- Full compile (Debug > Compile). Success grays the menu item out. ------
     $vbe = $xl.VBE; $vbe.ActiveVBProject = $ai.VBProject
     $ctl = $vbe.CommandBars.FindControl(1, 578)
     if ($ctl.Enabled) { $ctl.Execute() }          # a compile error would freeze here -> watchdog
