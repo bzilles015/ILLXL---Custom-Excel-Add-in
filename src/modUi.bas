@@ -138,6 +138,8 @@ Public Sub RunCmd(ByVal cmd As String)
         Case "FindMergedCells":               FindMergedCells
         Case "FixMergedCells":                FixMergedCells
         Case "CleanUpNames":                  CleanUpNames
+        Case "DistinctFormulas":              DistinctFormulas
+        Case "PrepareToShare":                PrepareToShare
         Case "UnhideAll":                     UnhideAll
         Case "ToggleGridlinesAll":            ToggleGridlinesAll
         Case "CopyCellAddress":               CopyCellAddress

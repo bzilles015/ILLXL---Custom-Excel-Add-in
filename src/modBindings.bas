@@ -263,6 +263,10 @@ Private Sub LoadCatalog()
         "Turn gridlines off on every sheet - or back on when this sheet's are already off."
     Cmd "CopyCellAddress", "Model Tools", "Copy Cell Address", _
         "Copy the selection's full address ('[Book.xlsx]Sheet'!A1) to the clipboard, for review notes."
+    Cmd "DistinctFormulas", "Model Tools", "Distinct Formulas Report", _
+        "List each sheet's formulas grouped by pattern (a formula copied across counts once), with how many cells use it and where. Patterns used once and typed-in numbers are flagged."
+    Cmd "PrepareToShare", "Model Tools", "Prepare to Share", _
+        "Before sending: gridlines off, comments / notes deleted, personal info removed, every sheet to A1 - after listing hidden sheets, links and error cells to check. Optionally saves a values-only copy."
     Cmd "SendReady", "Model Tools", "Ready to Send", _
         "Every sheet back to its first cell below the freeze panes (or A1), first sheet shown - before you send a model."
     Cmd "ToggleIfError", "Model Tools", "Wrap / Unwrap IFERROR", _

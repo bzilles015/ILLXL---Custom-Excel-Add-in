@@ -500,6 +500,58 @@ try {
     Check "Copy address: looks like [Book]Help1!B2:C3" ((RunV "LastCopiedAddress") -eq "[$($wb.Name)]Help1!B2:C3") (RunV "LastCopiedAddress")
 
 
+    # =========================== DISTINCT FORMULAS ============================
+    $d = $wb.Worksheets.Add(); $d.Name = "Dist"
+    $d.Range("A2:A4").Value2 = [double]1
+    $d.Range("B2:F2").Formula = "=A2*2"                  # one pattern, 5 cells
+    $d.Range("B3:E3").Formula = "=A3+1"                  # one pattern, 4 cells
+    $d.Range("F3").Formula = "=E3*1.05"                  # breaks the row, typed-in number
+    Sel $d "A1"; Cmd "DistinctFormulas"
+    $fr = $wb.Worksheets.Item("ILLXL Formulas")
+    $rows = @(5..($fr.Range("A5").End(-4121).Row) | Where-Object { $fr.Cells($_, 1).Value2 -eq "Dist" })
+    function DRow($first) { foreach ($r in $rows) { if ($fr.Cells($r, 2).Text -eq $first) { return $r } }; 0 }
+    Check "Distinct: 3 patterns on the sheet"        ($rows.Count -eq 3) $rows.Count
+    Check "Distinct: copied-across counted once (5 cells)" ($fr.Cells((DRow "B2"), 3).Value2 -eq 5) $fr.Cells((DRow "B2"), 3).Value2
+    Check "Distinct: where lists the cells"          ($fr.Cells((DRow "B3"), 6).Value2 -eq "B3, C3, D3, E3") $fr.Cells((DRow "B3"), 6).Value2
+    Check "Distinct: odd one flagged"                ($fr.Cells((DRow "F3"), 4).Value2 -eq "Used once, Typed-in number") $fr.Cells((DRow "F3"), 4).Value2
+    Check "Distinct: formula shown"                  ($fr.Cells((DRow "F3"), 5).Value2 -eq "=E3*1.05") $fr.Cells((DRow "F3"), 5).Value2
+    Check "Distinct: first cell links to it"         ($fr.Cells((DRow "B2"), 2).Formula -like "=HYPERLINK(`"#'Dist'!B2`"*") $fr.Cells((DRow "B2"), 2).Formula
+    Check "Distinct: in reading order"               (((DRow "B2") -lt (DRow "B3")) -and ((DRow "B3") -lt (DRow "F3")))
+    Check "Distinct: status bar summary"             ([string]$xl.StatusBar -like "*Distinct formulas: * formulas = * patterns*") ([string]$xl.StatusBar)
+    $xl.DisplayAlerts = $false; $fr.Delete()
+
+    # =========================== PREPARE TO SHARE =============================
+    $pdir = Join-Path $env:TEMP ("illxl_share_" + [guid]::NewGuid().ToString('N').Substring(0, 6)); [void](New-Item -ItemType Directory $pdir)
+    $sw = $xl.Workbooks.Add(); while ($sw.Worksheets.Count -lt 3) { [void]$sw.Worksheets.Add() }
+    $sa = $sw.Worksheets(1); $sa.Name = "Model"; $sw.Worksheets(2).Name = "Back"; $sw.Worksheets(3).Name = "Secret"
+    $sa.Range("A1").Value2 = [double]10; $sa.Range("B1").Formula = "=A1*3"; $sa.Range("C1").Formula = "=1/0"
+    $sa.Range("D1").NumberFormat = "@"; $sa.Range("D1").Value2 = "1/2"
+    [void]$sa.Range("A1").AddComment("check this"); $sw.Worksheets(3).Visible = 0
+    $sw.SaveAs((Join-Path $pdir "Share Test.xlsx"), 51); $sw.Activate(); Sel $sa "E5"
+    foreach ($v in $xl.ActiveWindow.SheetViews) { if ($v.Sheet.Type -eq -4167) { $v.DisplayGridlines = $true } }
+    [void]$xl.Run($tag + "UiTestMode", $true); [void]$xl.Run($tag + "UiAnswer", "cancel"); Cmd "PrepareToShare"
+    $shown = RunV "UiShown"
+    Check "Share: Cancel changes nothing"            (($sa.Comments.Count -eq 1) -and $xl.ActiveWindow.DisplayGridlines)
+    Check "Share: lists hidden sheet + error cell"   (($shown -like "*hidden sheet: Secret*") -and ($shown -like "*1 error cell*Model!C1*")) $shown
+    Check "Share: says what it will change"          (($shown -like "*Gridlines off on 3 sheets*") -and ($shown -like "*Delete 1 comment / note*")) $shown
+    [void]$xl.Run($tag + "UiAnswer", 7); Cmd "PrepareToShare"          # No = do it + values-only copy
+    Check "Share: comment deleted"                   ($sa.Comments.Count -eq 0)
+    Check "Share: gridlines off everywhere"          (@($xl.ActiveWindow.SheetViews | Where-Object { $_.Sheet.Type -eq -4167 -and $_.DisplayGridlines }).Count -eq 0)
+    Check "Share: personal info removed on save"     ($sw.RemovePersonalInformation)
+    Check "Share: back to A1"                        ($xl.ActiveSheet.Name -eq "Model" -and $xl.ActiveCell.Address(0, 0) -eq "A1") "$($xl.ActiveSheet.Name)!$($xl.ActiveCell.Address(0,0))"
+    Check "Share: hidden sheet left hidden"          ($sw.Worksheets("Secret").Visible -eq 0)
+    $vpath = Join-Path $pdir "Share Test - values.xlsx"
+    Check "Share: values-only copy saved"            (Test-Path $vpath) ([string]$xl.StatusBar)
+    if (Test-Path $vpath) {
+        $vw = $xl.Workbooks.Open($vpath); $vs = $vw.Worksheets("Model")
+        Check "Share: copy has values, no formulas"  (($vs.Range("B1").Value2 -eq 30) -and (-not $vs.Range("B1").HasFormula) -and (-not $vs.Range("C1").HasFormula)) $vs.Range("B1").Formula
+        Check "Share: copy keeps text as text"       ($vs.Range("D1").Value2 -eq "1/2") $vs.Range("D1").Value2
+        $vw.Close($false)
+    }
+    Check "Share: original keeps its formulas"       ($sa.Range("B1").HasFormula)
+    $sw.Close($false); Remove-Item $pdir -Recurse -Force -EA SilentlyContinue
+    $wb.Activate()
+
     # ============ % CHANGE / GROWTH: the layouts found in real models ============
     $pc = $wb.Worksheets.Add(); $pc.Name = "Pct"
     function F($a) { $pc.Range($a).Formula }
