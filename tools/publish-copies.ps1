@@ -1,7 +1,7 @@
 # Install the current add-in on this PC and copy it to Bruce's shared folders. Runs on every
 # `git push` (.git/hooks/pre-push), or by hand:  pwsh -File tools\publish-copies.ps1
 #
-#   This PC               ->  installs buildILLXL - Nexcess.xlam (skipped while Excel is open)
+#   This PC               ->  installs build\ILLXL - Nexcess.xlam (skipped while Excel is open)
 #   Company Google Drive  ->  Nexcess add-in + its shortcut PDF
 #   Personal OneDrive     ->  the whole project (tracked files) + both add-ins + both PDFs
 #                             (anything else already in that folder is left alone)
