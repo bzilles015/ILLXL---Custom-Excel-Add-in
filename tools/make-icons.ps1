@@ -118,9 +118,15 @@ $icons = [ordered]@{
                        $cv.FillEllipse((New-Object Drawing.SolidBrush $n[2]), $n[0] - 18, $n[1] - 18, 36, 36) } }
     grp_model  = { param($cv) $p = New-Object Drawing.Pen $AMBER, 12; $cv.DrawEllipse($p, 10, 10, 78, 78)
                    Line $cv $AMBER 16 @(80, 80, 116, 116); Line $cv $GREEN 10 @(30, 50, 44, 64, 68, 36) }
-    grp_workbook={ param($cv) $PUR = C '#7C3AED'; $LAV = C '#C4B5FD'
-                   Fill $cv $LAV 30 8 90 74 10; Fill $cv $PUR 18 24 90 74 10; Fill $cv $WHITE 30 38 66 46 4
-                   foreach ($x in 12, 48, 84) { Fill $cv $PUR $x 102 32 20 5 } }
+    grp_workbook={ param($cv) $TEAL = C '#14B8A6'
+                   $pg = New-Object Drawing.Drawing2D.GraphicsPath                       # page with a folded corner
+                   $pg.AddLines([Drawing.PointF[]]@([Drawing.PointF]::new(18, 6), [Drawing.PointF]::new(88, 6), [Drawing.PointF]::new(112, 30),
+                                                   [Drawing.PointF]::new(112, 122), [Drawing.PointF]::new(18, 122))); $pg.CloseFigure()
+                   $cv.FillPath((New-Object Drawing.SolidBrush (C '#E5E7EB')), $pg)
+                   Poly $cv (C '#9CA3AF') @(88, 6, 88, 30, 112, 30)
+                   $cv.FillRectangle((New-Object Drawing.SolidBrush $TEAL), 18, 38, 94, 18)  # header row
+                   foreach ($y in 74, 92, 110) { Line $cv $INK 4 @(24, $y, 106, $y) }
+                   foreach ($x in 50, 80) { Line $cv $INK 4 @($x, 58, $x, 118) } }
     grp_tools  = { param($cv) $g = New-Object Drawing.SolidBrush $INK
                    for ($a = 0; $a -lt 360; $a += 45) {
                        $m = New-Object Drawing.Drawing2D.Matrix; $m.RotateAt($a, [Drawing.PointF]::new(64, 64)); $cv.Transform = $m
