@@ -23,7 +23,13 @@ Tired of paying $125–360/year for WST Macros or Macabacus? ILLXL is a free, op
 | **modUnitTags** | Cycle FAST-standard unit tags ([mln $], [%], [x], [bps], etc.) |
 | **modNames** | Clean Up Names - find unused, broken (#REF!) and external range names, list them, delete them |
 | **modReview** | Distinct Formulas report, Prepare to Share |
+| **modTrace** | Trace Precedents / Dependents - a list of a cell's inputs or users with values and formulas; the window is frmTrace |
 | **modSheets** | Unhide All, gridlines on all sheets, copy a cell's full address |
+
+### What's New in v2.4
+
+- **Trace Precedents / Dependents** (`Ctrl+Alt+[` / `Ctrl+Alt+]`, or Model Tools on the ribbon) - a list of every cell that feeds the active cell (or uses it), with each one's value and formula. No arrows across the sheet. Up / Down moves through the list and the sheet jumps to each cell so you see it in place; **Enter** stays there (F5 + Enter goes back), **Esc** puts everything back as it was, **Right** traces into the selected cell, **Left** backs out one level, **Tab** flips precedents / dependents, and typing filters the list. It follows named ranges, tables (including this-row references), other sheets and other open workbooks, and reads values from closed ones. On a very large workbook it stops searching other sheets for dependents after a few seconds and tells you the list may be incomplete.
+- **New ribbon icons** - one consistent set of slate line icons with an ILLXL-blue accent, plus an icon for each group so groups Excel shrinks on a narrow screen still show a proper icon. They read on both light and dark ribbons.
 
 ### What's New in v2.3
 
@@ -200,6 +206,8 @@ Default keys (every key can be changed in **Settings > Shortcuts**). Everything 
 
 | Shortcut | Command | What it does |
 |---|---|---|
+| `Ctrl+Alt+[` | **Trace Precedents** | List every input to the active cell with its value and formula. Up / Down jump the sheet there, Enter stays, Esc goes back, Right traces further back, Tab shows dependents. |
+| `Ctrl+Alt+]` | **Trace Dependents** | List every cell that uses the active cell, on any sheet, with its value and formula. Same keys as Trace Precedents. |
 | - | **Find Hardcodes in Formulas** | Select every formula with a typed-in number (=A1*1.05). Works on the selection, or the whole sheet when one cell is selected. |
 | - | **Find Inconsistent Formulas** | Select formulas that break the pattern of the formulas beside them in their row. |
 | - | **External Link Report** | List every cell and name that links to another file, each with a link to jump to it. |
@@ -256,7 +264,7 @@ The shortcut PDF is generated from the same command list and preset files the ad
 | Command Search (run any command by name) | ✅ | ❌ | ❌ |
 | Performance Mode | ✅ | ❌ | ❌ |
 | FAST unit tags | ✅ | ❌ | ❌ |
-| Trace precedents / dependents with values | Planned | ✅ | ✅ |
+| Trace precedents / dependents with values | ✅ | ✅ | ✅ |
 | Works offline, no license check | ✅ | ❌ | ❌ |
 | Open source | ✅ | ❌ | ❌ |
 

@@ -13,7 +13,7 @@
 param(
     [ValidateSet('Nexcess', 'Public')] [string]$Edition = 'Nexcess',
     [string]$Out,
-    [string]$Version = '2.3.0'          # shown in Settings; stamped into ILLXL_VERSION
+    [string]$Version = '2.4.0'          # shown in Settings; stamped into ILLXL_VERSION
 )
 $ErrorActionPreference = 'Stop'
 $cfg = @{
