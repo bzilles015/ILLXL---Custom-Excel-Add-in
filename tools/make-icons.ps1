@@ -10,11 +10,22 @@ $ErrorActionPreference = 'Stop'
 $out = Join-Path $PSScriptRoot '..\assets\icons'
 New-Item -ItemType Directory -Force $out | Out-Null
 
-#---- palette ---------------------------------------------------------------------
+#---- design system ------------------------------------------------------------------
+# Every icon is drawn on a 128px canvas, inside a 12px margin (live area 104px).
+#   Button icons   line style: slate strokes (W = 10px, round ends) for the main shape,
+#                  ILLXL blue for the part that matters. Green / red / amber only
+#                  where they mean something (done / remove / warning).
+#   Group icons    a rounded tile cut like the logo (r = 28) with a soft gradient and
+#                  a white symbol - one color per group, so a shrunk ribbon stays readable.
+#   Text symbols   one font (Segoe UI Semibold), at most two characters.
+# Colors are mid-tones so every icon reads on the light AND the dark Office theme.
 function C([string]$hex) { [Drawing.ColorTranslator]::FromHtml($hex) }
-$INK = C '#8A94A6'                     # mid-gray: readable on light AND dark Office themes
-$BLUE = C '#2563EB'; $NAVY = C '#0F172A'; $CYAN = C '#38BDF8'
-$GREEN = C '#16A34A'; $RED = C '#DC2626'; $AMBER = C '#F59E0B'; $WHITE = C '#FFFFFF'
+$INK = C '#8A94A6'                     # slate: main strokes
+$BLUE = C '#3B82F6'                    # ILLXL blue (a step lighter than the logo's, for dark ribbons)
+$NAVY = C '#0F172A'; $LOGOBLUE = C '#2563EB'; $CYAN = C '#38BDF8'
+$GREEN = C '#22C55E'; $RED = C '#EF4444'; $AMBER = C '#F59E0B'; $WHITE = C '#FFFFFF'
+$W = 10                                # stroke width
+$FONT = 'Segoe UI Semibold'
 
 #---- drawing helpers (all on the 128px canvas) -------------------------------------
 function RoundRect([float]$x, [float]$y, [float]$w, [float]$h, [float]$r) {
@@ -23,115 +34,135 @@ function RoundRect([float]$x, [float]$y, [float]$w, [float]$h, [float]$r) {
     $p.AddArc($x + $w - 2 * $r, $y + $h - 2 * $r, 2 * $r, 2 * $r, 0, 90); $p.AddArc($x, $y + $h - 2 * $r, 2 * $r, 2 * $r, 90, 90)
     $p.CloseFigure(); $p
 }
-function Fill($cv, $color, [float]$x, [float]$y, [float]$w, [float]$h, [float]$r = 10) {
-    $cv.FillPath((New-Object Drawing.SolidBrush $color), (RoundRect $x $y $w $h $r))
+function Brush($color, [int]$alpha = 255) { New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb($alpha, $color)) }
+function NewPen($color, [float]$w = $W, [int]$alpha = 255) {
+    $p = New-Object Drawing.Pen ([Drawing.Color]::FromArgb($alpha, $color)), $w
+    $p.StartCap = 'Round'; $p.EndCap = 'Round'; $p.LineJoin = 'Round'; $p
+}
+function Fill($cv, $color, [float]$x, [float]$y, [float]$w, [float]$h, [float]$r = 10, [int]$alpha = 255) {
+    $cv.FillPath((Brush $color $alpha), (RoundRect $x $y $w $h $r))
 }
 function Stroke($cv, $color, [float]$width, [float]$x, [float]$y, [float]$w, [float]$h, [float]$r = 10, [switch]$Dotted) {
-    $pen = New-Object Drawing.Pen $color, $width
-    if ($Dotted) { $pen.DashStyle = 'Dot' }
+    $pen = NewPen $color $width
+    if ($Dotted) { $pen.DashStyle = 'Dot'; $pen.DashCap = 'Round' }
     $cv.DrawPath($pen, (RoundRect $x $y $w $h $r))
 }
-function Txt($cv, [string]$t, [float]$size, $color, [float]$cx, [float]$cy, [string]$font = 'Bahnschrift', [string]$style = 'Bold') {
+function Txt($cv, [string]$t, [float]$size, $color, [float]$cx, [float]$cy, [string]$font = $FONT, [string]$style = 'Regular') {
     $f = New-Object Drawing.Font $font, $size, ([Drawing.FontStyle]$style), ([Drawing.GraphicsUnit]::Pixel)
     $sf = New-Object Drawing.StringFormat; $sf.Alignment = 'Center'; $sf.LineAlignment = 'Center'
-    $cv.DrawString($t, $f, (New-Object Drawing.SolidBrush $color), ([Drawing.RectangleF]::new($cx - 200, $cy - 200, 400, 400)), $sf)
+    $cv.DrawString($t, $f, (Brush $color), ([Drawing.RectangleF]::new($cx - 200, $cy - 200, 400, 400)), $sf)
 }
 function Line($cv, $color, [float]$w, [float[]]$pts, [switch]$Arrow) {
-    $pen = New-Object Drawing.Pen $color, $w; $pen.StartCap = 'Round'; $pen.EndCap = 'Round'; $pen.LineJoin = 'Round'
-    if ($Arrow) { $pen.CustomEndCap = New-Object Drawing.Drawing2D.AdjustableArrowCap 3, 3 }
+    $pen = NewPen $color $w
+    if ($Arrow) { $pen.CustomEndCap = New-Object Drawing.Drawing2D.AdjustableArrowCap 2.6, 2.6 }
     $p = for ($i = 0; $i -lt $pts.Count; $i += 2) { [Drawing.PointF]::new($pts[$i], $pts[$i + 1]) }
     $cv.DrawLines($pen, [Drawing.PointF[]]$p)
 }
-function Poly($cv, $color, [float[]]$pts) {
+function Poly($cv, $color, [float[]]$pts, [int]$alpha = 255) {
     $p = for ($i = 0; $i -lt $pts.Count; $i += 2) { [Drawing.PointF]::new($pts[$i], $pts[$i + 1]) }
-    $cv.FillPolygon((New-Object Drawing.SolidBrush $color), [Drawing.PointF[]]$p)
+    $cv.FillPolygon((Brush $color $alpha), [Drawing.PointF[]]$p)
 }
+function Dot($cv, $color, [float]$cx, [float]$cy, [float]$r, [int]$alpha = 255) { $cv.FillEllipse((Brush $color $alpha), $cx - $r, $cy - $r, 2 * $r, 2 * $r) }
+function Ring($cv, $color, [float]$cx, [float]$cy, [float]$r, [float]$w = $W) { $cv.DrawEllipse((NewPen $color $w), $cx - $r, $cy - $r, 2 * $r, 2 * $r) }
 function LogoTile($cv) {
-    $b = New-Object Drawing.Drawing2D.LinearGradientBrush ([Drawing.PointF]::new(0, 0)), ([Drawing.PointF]::new(128, 128)), $NAVY, $BLUE
+    $b = New-Object Drawing.Drawing2D.LinearGradientBrush ([Drawing.PointF]::new(0, 0)), ([Drawing.PointF]::new(128, 128)), $NAVY, $LOGOBLUE
     $cv.FillPath($b, (RoundRect 0 0 128 128 28))
 }
+# Group tile: same cut as the logo, lighter top-left to darker bottom-right
+function Tile($cv, [string]$light, [string]$dark) {
+    $b = New-Object Drawing.Drawing2D.LinearGradientBrush ([Drawing.PointF]::new(0, 0)), ([Drawing.PointF]::new(128, 128)), (C $light), (C $dark)
+    $cv.FillPath($b, (RoundRect 4 4 120 120 28))
+}
+$T = [Drawing.Color]::FromArgb(150, 255, 255, 255)      # white tint for secondary parts on tiles
+$WP = 9                                                 # stroke width on tiles
 
 #---- the icons --------------------------------------------------------------------
 $icons = [ordered]@{
-    logo       = { param($cv) LogoTile $cv; Txt $cv 'ILL' 46 $WHITE 64 41; Txt $cv 'XL' 46 $CYAN 64 87 }
-    presets    = { param($cv) Fill $cv $CYAN 40 10 76 56 12; Fill $cv $BLUE 26 36 76 56 12; Fill $cv $NAVY 12 62 76 56 12
-                   Txt $cv 'Aa' 30 $WHITE 50 90 }
-    perf       = { param($cv) Poly $cv $AMBER @(74, 6, 26, 72, 58, 72, 46, 122, 102, 48, 68, 48, 84, 6) }
-    refabs     = { param($cv) Txt $cv '$' 118 $BLUE 64 66 }
-    refrel     = { param($cv) Txt $cv 'A1' 74 $BLUE 64 66 }
-    otherfmt   = { param($cv) Txt $cv 'A' 70 $INK 38 66; Txt $cv 'E' 70 $BLUE 92 66 }
-    scalediv   = { param($cv) Txt $cv ([string][char]0xF7) 64 $INK 34 38; Txt $cv 'k' 92 $BLUE 80 76 }
-    scalemul   = { param($cv) Txt $cv ([string][char]0xD7) 64 $INK 34 38; Txt $cv 'k' 92 $BLUE 80 76 }
-    sign       = { param($cv) Txt $cv ([string][char]0xB1) 118 $BLUE 64 62 }
-    div100     = { param($cv) Txt $cv ([string][char]0xF7) 60 $INK 32 38; Txt $cv '%' 80 $BLUE 80 76 }
-    mul100     = { param($cv) Txt $cv ([string][char]0xD7) 60 $INK 32 38; Txt $cv '%' 80 $BLUE 80 76 }
-    cagr       = { param($cv) Line $cv $INK 8 @(14, 10, 14, 114, 118, 114)
-                   Line $cv $BLUE 10 @(26, 100, 52, 92, 78, 74, 104, 26) -Arrow }
-    pctchg     = { param($cv) Txt $cv ([string][char]0x394) 92 $INK 44 62; Txt $cv '%' 56 $BLUE 98 86 }
-    eqleft     = { param($cv) Line $cv $BLUE 10 @(64, 64, 18, 64) -Arrow; Txt $cv '=' 84 $INK 94 60 }
-    growth     = { param($cv) Line $cv $GREEN 12 @(12, 104, 46, 70, 70, 88, 112, 34) -Arrow }
-    autocolor  = { param($cv) Fill $cv $BLUE 8 8 52 52 10; Fill $cv (C '#111827') 68 8 52 52 10
-                   Fill $cv $GREEN 8 68 52 52 10; Fill $cv $RED 68 68 52 52 10 }
-    inputstyle = { param($cv) Fill $cv (C '#FFF2CC') 10 22 108 84 8; Stroke $cv $INK 5 10 22 108 84 8 -Dotted
-                   Txt $cv '1.0' 52 $BLUE 64 66 }
-    headerstyle= { param($cv) Fill $cv $NAVY 6 30 116 68 8; Fill $cv $WHITE 24 56 80 16 6 }
-    headers    = { param($cv) foreach ($x in 4, 46, 88) { Fill $cv $NAVY $x 38 36 52 6; Fill $cv $WHITE ($x + 8) 58 20 10 4 } }
-    variance   = { param($cv) Fill $cv $NAVY 6 18 116 92 12; Txt $cv ([string][char]0x394) 72 $WHITE 46 64; Txt $cv '%' 44 $CYAN 94 74 }
-    zerocheck  = { param($cv) Fill $cv (C '#DCFCE7') 10 10 108 108 16; Stroke $cv $GREEN 6 10 10 108 108 16
-                   Line $cv $GREEN 13 @(34, 66, 56, 88, 96, 40) }
-    zeroclear  = { param($cv) Fill $cv (C '#FEE2E2') 10 10 108 108 16; Stroke $cv $RED 6 10 10 108 108 16
-                   Line $cv $RED 12 @(40, 40, 88, 88); Line $cv $RED 12 @(88, 40, 40, 88) }
-    tabcolor   = { param($cv) Poly $cv $INK @(8, 104, 22, 34, 106, 34, 120, 104); Poly $cv $WHITE @(18, 98, 29, 42, 99, 42, 110, 98)
-                   Fill $cv $AMBER 22 82 84 14 3 }
-    tagvalue   = { param($cv) Txt $cv '[#]' 70 $BLUE 64 64 }
-    tagduration= { param($cv) Txt $cv '[d]' 70 $BLUE 64 64 }
-    tagrate    = { param($cv) Txt $cv '[%]' 66 $BLUE 64 64 }
-    tagremove  = { param($cv) Txt $cv '[ ]' 70 $INK 64 64; Line $cv $RED 11 @(26, 104, 102, 24) }
-    cleanstyles= { param($cv) Txt $cv 'Aa' 70 $INK 58 56; Line $cv $RED 10 @(70, 118, 118, 70); Line $cv $RED 10 @(70, 70, 118, 118) }
-    # ---- Model Tools
-    hardcodes  = { param($cv) Txt $cv '#' 92 $BLUE 50 52; $p = New-Object Drawing.Pen $AMBER, 11
-                   $cv.DrawEllipse($p, 8, 8, 84, 84); Line $cv $AMBER 14 @(84, 84, 118, 118) }
-    inconsist  = { param($cv) Fill $cv $INK 6 46 30 36 6; Fill $cv $RED 49 46 30 36 6; Fill $cv $INK 92 46 30 36 6
-                   Txt $cv '!' 44 $WHITE 64 64 }
-    sendready  = { param($cv) Poly $cv $BLUE @(8, 60, 120, 10, 88, 118, 62, 76); Poly $cv (C '#1D4ED8') @(62, 76, 120, 10, 70, 110) }
-    sheetindex = { param($cv) foreach ($y in 22, 56, 90) { Fill $cv $BLUE 10 ($y - 8) 18 18 4; Fill $cv $INK 38 ($y - 5) 80 12 4 } }
-    iferror    = { param($cv) Txt $cv 'IF' 64 $BLUE 46 52; Txt $cv '!' 64 $RED 102 52; Line $cv $INK 6 @(14, 104, 114, 104) }
-    roundfn    = { param($cv) Txt $cv '1.5' 54 $INK 64 40; Line $cv $BLUE 8 @(64, 62, 64, 92) -Arrow; Txt $cv '2' 40 $BLUE 64 112 }
-    update     = { param($cv) $p = New-Object Drawing.Pen $GREEN, 12; $p.EndCap = 'Round'; $p.StartCap = 'Round'
-                   $cv.DrawArc($p, 18, 18, 92, 92, 300, 290); Poly $cv $GREEN @(96, 6, 120, 40, 82, 44) }
-    # ---- group icons: shown when Excel shrinks a whole group to one button on a
-    #      narrow window. Each has its own color + shape so they don't blend.
-    grp_number = { param($cv) Fill $cv $GREEN 4 4 120 120 22; Txt $cv '$' 74 $WHITE 42 62; Txt $cv '%' 56 (C '#BBF7D0') 92 74 }
-    grp_styles = { param($cv) $b = { param($c) New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(225, $c)) }
-                   $cv.FillEllipse((& $b $RED), 8, 10, 70, 70); $cv.FillEllipse((& $b $AMBER), 50, 10, 70, 70)
-                   $cv.FillEllipse((& $b $BLUE), 29, 50, 70, 70) }
-    grp_borders= { param($cv) Stroke $cv $INK 5 12 12 104 104 4; Line $cv $INK 4 @(64, 14, 64, 114); Line $cv $INK 4 @(14, 64, 114, 64)
-                   Line $cv $CYAN 12 @(8, 116, 120, 116) }
-    grp_formulas={ param($cv) Fill $cv $BLUE 4 4 120 120 22; Txt $cv 'fx' 78 $WHITE 64 60 'Georgia' 'Bold, Italic' }
-    grp_headers= { param($cv) Fill $cv $NAVY 6 10 116 40 8; Fill $cv $WHITE 22 24 60 12 5
-                   $cv.FillEllipse((New-Object Drawing.SolidBrush $GREEN), 40, 56, 66, 66)
-                   Line $cv $WHITE 10 @(56, 90, 68, 102, 90, 76) }
-    grp_tags   = { param($cv) Poly $cv $AMBER @(6, 36, 84, 36, 122, 64, 84, 92, 6, 92)
-                   $cv.FillEllipse((New-Object Drawing.SolidBrush $WHITE), 88, 56, 16, 16); Txt $cv 'mln' 32 $NAVY 44 64 }
-    grp_trace  = { param($cv) Line $cv $INK 7 @(30, 30, 86, 60) -Arrow; Line $cv $INK 7 @(30, 98, 86, 68) -Arrow
-                   foreach ($n in @(@(24, 26, $CYAN), @(24, 102, $CYAN), @(104, 64, $BLUE))) {
-                       $cv.FillEllipse((New-Object Drawing.SolidBrush $n[2]), $n[0] - 18, $n[1] - 18, 36, 36) } }
-    grp_model  = { param($cv) $p = New-Object Drawing.Pen $AMBER, 12; $cv.DrawEllipse($p, 10, 10, 78, 78)
-                   Line $cv $AMBER 16 @(80, 80, 116, 116); Line $cv $GREEN 10 @(30, 50, 44, 64, 68, 36) }
-    grp_workbook={ param($cv) $TEAL = C '#14B8A6'
-                   $pg = New-Object Drawing.Drawing2D.GraphicsPath                       # page with a folded corner
-                   $pg.AddLines([Drawing.PointF[]]@([Drawing.PointF]::new(18, 6), [Drawing.PointF]::new(88, 6), [Drawing.PointF]::new(112, 30),
-                                                   [Drawing.PointF]::new(112, 122), [Drawing.PointF]::new(18, 122))); $pg.CloseFigure()
-                   $cv.FillPath((New-Object Drawing.SolidBrush (C '#E5E7EB')), $pg)
-                   Poly $cv (C '#9CA3AF') @(88, 6, 88, 30, 112, 30)
-                   $cv.FillRectangle((New-Object Drawing.SolidBrush $TEAL), 18, 38, 94, 18)  # header row
-                   foreach ($y in 74, 92, 110) { Line $cv $INK 4 @(24, $y, 106, $y) }
-                   foreach ($x in 50, 80) { Line $cv $INK 4 @($x, 58, $x, 118) } }
-    grp_tools  = { param($cv) $g = New-Object Drawing.SolidBrush $INK
+    logo       = { param($cv) LogoTile $cv; Txt $cv 'ILL' 46 $WHITE 64 41 'Bahnschrift' 'Bold'; Txt $cv 'XL' 46 $CYAN 64 87 'Bahnschrift' 'Bold' }
+
+    # ---- ILLXL group (large buttons)
+    presets    = { param($cv) Stroke $cv $INK $W 34 14 80 56 12; Fill $cv $BLUE 14 46 80 66 14
+                   foreach ($y in 66, 84) { Line $cv $WHITE 8 @(30, $y, 78, $y) }; Dot $cv $WHITE 30 100 4 }
+    perf       = { param($cv) Poly $cv $AMBER @(76, 8, 28, 72, 60, 72, 50, 120, 100, 52, 68, 52, 84, 8) }
+
+    # ---- Core
+    refabs     = { param($cv) Txt $cv '$' 112 $BLUE 64 62 }
+    refrel     = { param($cv) Txt $cv 'A' 84 $INK 42 64; Txt $cv '1' 84 $BLUE 92 64 }
+
+    # ---- Number formats
+    otherfmt   = { param($cv) Txt $cv '1' 84 $INK 36 64; Txt $cv 'E' 84 $BLUE 86 64 }
+    scalediv   = { param($cv) Line $cv $INK $W @(16, 34, 50, 34); Dot $cv $INK 33 18 6; Dot $cv $INK 33 50 6; Txt $cv 'k' 104 $BLUE 86 70 }
+    scalemul   = { param($cv) Line $cv $INK $W @(18, 18, 48, 48); Line $cv $INK $W @(48, 18, 18, 48); Txt $cv 'k' 104 $BLUE 86 70 }
+    sign       = { param($cv) Line $cv $BLUE 12 @(64, 22, 64, 74); Line $cv $BLUE 12 @(38, 48, 90, 48); Line $cv $INK 12 @(38, 104, 90, 104) }
+    div100     = { param($cv) Line $cv $INK $W @(14, 34, 48, 34); Dot $cv $INK 31 18 6; Dot $cv $INK 31 50 6; Txt $cv '%' 92 $BLUE 84 74 }
+    mul100     = { param($cv) Line $cv $INK $W @(16, 18, 46, 48); Line $cv $INK $W @(46, 18, 16, 48); Txt $cv '%' 92 $BLUE 84 74 }
+
+    # ---- Formulas
+    cagr       = { param($cv) Line $cv $INK $W @(16, 14, 16, 112, 114, 112)
+                   $p = NewPen $BLUE 11; $p.CustomEndCap = New-Object Drawing.Drawing2D.AdjustableArrowCap 2.6, 2.6
+                   $cv.DrawBezier($p, 30, 98, 62, 96, 86, 74, 108, 24) }
+    pctchg     = { param($cv) $cv.DrawPolygon((NewPen $INK $W), [Drawing.PointF[]]@([Drawing.PointF]::new(40, 20), [Drawing.PointF]::new(70, 92), [Drawing.PointF]::new(10, 92)))
+                   Txt $cv '%' 66 $BLUE 98 88 }
+    eqleft     = { param($cv) Line $cv $BLUE 11 @(60, 64, 16, 64) -Arrow; Line $cv $INK $W @(78, 50, 114, 50); Line $cv $INK $W @(78, 78, 114, 78) }
+    growth     = { param($cv) foreach ($b in @(@(14, 84), @(46, 64), @(78, 42))) { Fill $cv $INK $b[0] $b[1] 26 (114 - $b[1]) 6 -alpha 130 }
+                   Line $cv $BLUE 11 @(16, 62, 52, 40, 76, 50, 112, 16) -Arrow }
+
+    # ---- Styles
+    autocolor  = { param($cv) Fill $cv $BLUE 10 10 48 48 12; Stroke $cv $INK 8 74 14 40 40 10
+                   Fill $cv $GREEN 10 70 48 48 12; Fill $cv $RED 70 70 48 48 12 }
+    inputstyle = { param($cv) Fill $cv $AMBER 10 24 108 80 14 -alpha 45; Stroke $cv $AMBER 6 10 24 108 80 14 -Dotted; Txt $cv '1.0' 52 $BLUE 64 64 }
+    headerstyle= { param($cv) Fill $cv $BLUE 8 30 112 68 14; Line $cv $WHITE 10 @(30, 64, 98, 64) }
+    headers    = { param($cv) foreach ($x in 6, 46, 86) { Fill $cv $BLUE $x 40 36 48 10; Line $cv $WHITE 7 @(($x + 10), 64, ($x + 26), 64) } }
+    variance   = { param($cv) Fill $cv $INK 8 30 52 68 12 -alpha 140; Fill $cv $BLUE 68 30 52 68 12; Txt $cv ([string][char]0x394) 46 $WHITE 94 64 }
+    zerocheck  = { param($cv) Stroke $cv $GREEN $W 12 12 104 104 22; Line $cv $GREEN 12 @(36, 66, 56, 86, 92, 44) }
+    zeroclear  = { param($cv) Stroke $cv $RED $W 12 12 104 104 22; Line $cv $RED 12 @(42, 42, 86, 86); Line $cv $RED 12 @(86, 42, 42, 86) }
+    tabcolor   = { param($cv) $cv.DrawPolygon((NewPen $INK $W), [Drawing.PointF[]]@([Drawing.PointF]::new(14, 98), [Drawing.PointF]::new(28, 34), [Drawing.PointF]::new(100, 34), [Drawing.PointF]::new(114, 98)))
+                   Fill $cv $AMBER 22 80 84 20 6 }
+    cleanstyles= { param($cv) Txt $cv 'Aa' 70 $INK 54 54; Line $cv $RED 11 @(78, 78, 112, 112); Line $cv $RED 11 @(112, 78, 78, 112) }
+
+    # ---- Unit tags: [ ] in slate, the unit in blue
+    tagvalue   = { param($cv) Txt $cv '[' 100 $INK 18 60 'Segoe UI' 'Regular'; Txt $cv ']' 100 $INK 110 60 'Segoe UI' 'Regular'; Txt $cv '#' 70 $BLUE 64 64 }
+    tagduration= { param($cv) Txt $cv '[' 100 $INK 18 60 'Segoe UI' 'Regular'; Txt $cv ']' 100 $INK 110 60 'Segoe UI' 'Regular'; Txt $cv 'd' 76 $BLUE 64 62 }
+    tagrate    = { param($cv) Txt $cv '[' 100 $INK 18 60 'Segoe UI' 'Regular'; Txt $cv ']' 100 $INK 110 60 'Segoe UI' 'Regular'; Txt $cv '%' 66 $BLUE 64 64 }
+    tagremove  = { param($cv) Txt $cv '[' 100 $INK 18 60 'Segoe UI' 'Regular'; Txt $cv ']' 100 $INK 110 60 'Segoe UI' 'Regular'
+                   Line $cv $RED 11 @(46, 46, 82, 82); Line $cv $RED 11 @(82, 46, 46, 82) }
+
+    # ---- Model tools
+    hardcodes  = { param($cv) Ring $cv $INK 50 50 36; Line $cv $INK 13 @(78, 78, 112, 112); Txt $cv '#' 46 $AMBER 50 50 }
+    inconsist  = { param($cv) Fill $cv $INK 6 40 32 48 8 -alpha 150; Fill $cv $RED 48 40 32 48 8; Fill $cv $INK 90 40 32 48 8 -alpha 150
+                   Line $cv $WHITE 7 @(64, 52, 64, 68); Dot $cv $WHITE 64 78 4 }
+    sendready  = { param($cv) Poly $cv $BLUE @(10, 62, 118, 12, 86, 116, 62, 78); Poly $cv (C '#1D4ED8') @(62, 78, 118, 12, 68, 108) }
+    sheetindex = { param($cv) foreach ($y in 26, 64, 102) { Dot $cv $BLUE 20 $y 8; Line $cv $INK $W @(42, $y, 112, $y) } }
+    iferror    = { param($cv) Txt $cv 'IF' 70 $BLUE 50 64; Line $cv $RED 11 @(104, 30, 104, 74); Dot $cv $RED 104 96 7 }
+    roundfn    = { param($cv) Txt $cv ([string][char]0x2248) 100 $BLUE 64 58; Line $cv $INK $W @(24, 106, 104, 106) }
+    update     = { param($cv) $p = NewPen $BLUE 11; $cv.DrawArc($p, 18, 18, 92, 92, 300, 290); Poly $cv $BLUE @(96, 8, 120, 42, 82, 44) }
+
+    # ---- group icons (tiles)
+    grp_number = { param($cv) Tile $cv '#34D399' '#059669'; Txt $cv '$' 70 $WHITE 46 62; Txt $cv '%' 46 $T 90 78 }
+    grp_styles = { param($cv) Tile $cv '#FB7185' '#E11D48'; Txt $cv 'A' 76 $WHITE 64 54 'Segoe UI' 'Bold'
+                   Fill $cv $WHITE 26 92 76 14 5 }
+    grp_borders= { param($cv) Tile $cv '#94A3B8' '#475569'
+                   $cv.DrawPath((NewPen $T 6), (RoundRect 26 26 76 72 6)); Line $cv $T 6 @(64, 28, 64, 96); Line $cv $T 6 @(28, 62, 100, 62)
+                   Line $cv $WHITE 12 @(24, 102, 104, 102) }
+    grp_formulas={ param($cv) Tile $cv '#60A5FA' '#2563EB'; Txt $cv 'fx' 72 $WHITE 64 60 'Georgia' 'Bold, Italic' }
+    grp_headers= { param($cv) Tile $cv '#818CF8' '#4F46E5'; Fill $cv $WHITE 24 28 80 26 8
+                   Line $cv $WHITE 11 @(40, 80, 56, 96, 90, 64) }
+    grp_tags   = { param($cv) Tile $cv '#FBBF24' '#D97706'
+                   Poly $cv $WHITE @(22, 40, 82, 40, 108, 64, 82, 88, 22, 88); Dot $cv (C '#D97706') 82 64 7 }
+    grp_trace  = { param($cv) Tile $cv '#22D3EE' '#0891B2'
+                   Line $cv $T $WP @(40, 40, 80, 60); Line $cv $T $WP @(40, 88, 80, 68)
+                   Dot $cv $WHITE 36 38 13; Dot $cv $WHITE 36 90 13; Dot $cv $WHITE 92 64 15 }
+    grp_model  = { param($cv) Tile $cv '#A78BFA' '#7C3AED'; Ring $cv $WHITE 56 56 26 $WP; Line $cv $WHITE 13 @(76, 76, 100, 100)
+                   Line $cv $WHITE 8 @(44, 56, 53, 65, 69, 47) }
+    grp_workbook={ param($cv) Tile $cv '#2DD4BF' '#0D9488'
+                   Poly $cv $WHITE @(32, 22, 80, 22, 98, 40, 98, 106, 32, 106); Poly $cv $T @(80, 22, 80, 40, 98, 40)
+                   $cv.FillRectangle((Brush (C '#0D9488')), 32, 48, 66, 12)
+                   foreach ($y in 74, 90) { Line $cv (C '#99F6E4') 5 @(40, $y, 90, $y) }; Line $cv (C '#99F6E4') 5 @(62, 64, 62, 100) }
+    grp_tools  = { param($cv) Tile $cv '#64748B' '#334155'; $g = Brush $WHITE
                    for ($a = 0; $a -lt 360; $a += 45) {
                        $m = New-Object Drawing.Drawing2D.Matrix; $m.RotateAt($a, [Drawing.PointF]::new(64, 64)); $cv.Transform = $m
-                       $cv.FillRectangle($g, 52, 4, 24, 30); $cv.ResetTransform() }
-                   $cv.FillEllipse($g, 16, 16, 96, 96); $cv.FillEllipse((New-Object Drawing.SolidBrush $CYAN), 44, 44, 40, 40) }
+                       $cv.FillRectangle($g, 55, 20, 18, 20); $cv.ResetTransform() }
+                   Dot $cv $WHITE 64 64 30; Dot $cv (C '#475569') 64 64 12 }
 }
 
 #---- render ---------------------------------------------------------------------------
