@@ -153,6 +153,12 @@
           <button id="btnTagRemove" label="Remove Tag" image="tagremove" getSupertip="Rib_Supertip" tag="RemoveUnitTag" onAction="Rib_Action" getScreentip="Rib_Screentip"/>
         </group>
 
+        <!-- ============================== TRACE ============================== -->
+        <group id="gTrace" label="Trace">
+          <button id="btnTracePre" label="Precedents" size="large" imageMso="TracePrecedents" tag="TracePrecedents" onAction="Rib_Action" getScreentip="Rib_Screentip" getSupertip="Rib_Supertip"/>
+          <button id="btnTraceDep" label="Dependents" size="large" imageMso="TraceDependents" tag="TraceDependents" onAction="Rib_Action" getScreentip="Rib_Screentip" getSupertip="Rib_Supertip"/>
+        </group>
+
         <!-- ============================== MODEL TOOLS ============================== -->
         <group id="gModel" label="Model Tools">
           <button id="btnSendReady" label="Ready to Send" size="large" image="sendready_L" tag="SendReady" onAction="Rib_Action" getScreentip="Rib_Screentip" getSupertip="Rib_Supertip"/>

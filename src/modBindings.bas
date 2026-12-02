@@ -245,6 +245,10 @@ Private Sub LoadCatalog()
         "Remove the last [...] tag from each selected cell."
 
     '==== modTools (Txx) =====================================================
+    Cmd "TracePrecedents", "Model Tools", "Trace Precedents", _
+        "List every input to the active cell with its value and formula. Up / Down jump the sheet there, Enter stays, Esc goes back, Right traces further back, Tab shows dependents."
+    Cmd "TraceDependents", "Model Tools", "Trace Dependents", _
+        "List every cell that uses the active cell, on any sheet, with its value and formula. Same keys as Trace Precedents."
     Cmd "AuditHardcodes", "Model Tools", "Find Hardcodes in Formulas", _
         "Select every formula with a typed-in number (=A1*1.05). Works on the selection, or the whole sheet when one cell is selected."
     Cmd "AuditInconsistent", "Model Tools", "Find Inconsistent Formulas", _

@@ -552,6 +552,77 @@ try {
     $sw.Close($false); Remove-Item $pdir -Recurse -Force -EA SilentlyContinue
     $wb.Activate()
 
+    # ===================== TRACE PRECEDENTS / DEPENDENTS ======================
+    $tdir = Join-Path $env:TEMP ("illxl_trace_" + [guid]::NewGuid().ToString('N').Substring(0, 6)); [void](New-Item -ItemType Directory $tdir)
+    $te = $xl.Workbooks.Add(); $te.Worksheets(1).Name = "Data"; $te.Worksheets(1).Range("A1").Value2 = [double]42
+    $te.SaveAs((Join-Path $tdir "TraceExt.xlsx"), 51); $te.Close($false)
+    $tw = $xl.Workbooks.Add(); while ($tw.Worksheets.Count -lt 4) { [void]$tw.Worksheets.Add() }
+    $tm = $tw.Worksheets(1); $tm.Name = "Model"; $ti = $tw.Worksheets(2); $ti.Name = "Inputs"
+    $td = $tw.Worksheets(3); $td.Name = "My Data"; $th = $tw.Worksheets(4); $th.Name = "Hidden"
+    $ti.Range("C5").Value2 = [double]0.05; $ti.Range("A1").Value2 = "x"; $ti.Range("B1").Value2 = [double]7
+    [void]$tw.Names.Add("Growth", "=Inputs!`$C`$5"); [void]$tw.Names.Add("TaxRate", "=0.25")
+    $td.Range("A1").Value2 = "Amount"; $td.Range("A2").Value2 = [double]10; $td.Range("A3").Value2 = [double]20; $td.Range("B1").Value2 = "Double"
+    $tlo = $td.ListObjects.Add(1, $td.Range("A1:B3"), $null, 1); $tlo.Name = "Sales"
+    $td.Range("B2").Formula = "=[@Amount]*2"
+    $th.Range("A1").Value2 = [double]9; $th.Visible = 0
+    $tm.Range("B2").Value2 = [double]1000
+    $tf = [ordered]@{
+        C2 = '=B2*(1+Growth)';                    D2 = "=C2*(1+Inputs!`$C`$5)+'My Data'!A2"
+        E2 = '=SUM(B2:D2)*TaxRate';               F2 = '=IFERROR(VLOOKUP("B2",Inputs!A1:B9,2,FALSE),0)'
+        G2 = '=SUM(Sales[Amount])';               H2 = '=Hidden!A1'
+        I2 = '=LET(x,B2*2,x+1)';                  K2 = '=SUM(B2:INDEX(D2:D2,1))'
+        M2 = "='$tdir\[TraceExt.xlsx]Data'!`$A`$1*2"
+    }
+    foreach ($k in $tf.Keys) { $tm.Range($k).Formula = $tf[$k] }
+    $tw.Activate(); $tm.Activate(); [void]$xl.Run($tag + "UiTestMode", $true)   # fresh dialog log
+    function TP($sh, $a, $d) { [string]$xl.Run($tag + "TraceProbe", $sh, $a, $d) }
+    Check "Trace: name shows where it points"        ((TP "Model" "C2" $false) -eq "B2 = 1000 ; Growth  (Inputs!C5) = 0.05") (TP "Model" "C2" $false)
+    Check "Trace: other sheets, quoted sheet names"  ((TP "Model" "D2" $false) -eq "C2 = 1050 ; Inputs!C5 = 0.05 ; 'My Data'!A2 = 10") (TP "Model" "D2" $false)
+    Check "Trace: range summed, name constant"       ((TP "Model" "E2" $false) -eq "B2:D2 = 3 cells, sum 3,162.5 ; TaxRate = 0.25") (TP "Model" "E2" $false)
+    Check "Trace: text in quotes is not a reference" ((TP "Model" "F2" $false) -eq "Inputs!A1:B9 = 18 cells, sum 7") (TP "Model" "F2" $false)
+    Check "Trace: table column"                      ((TP "Model" "G2" $false) -like "Sales``[Amount``]  ('My Data'!A2:A3) = 2 cells, sum 30") (TP "Model" "G2" $false)
+    Check "Trace: table this-row"                    ((TP "My Data" "B2" $false) -like "``[@Amount``]  (A2) = 10") (TP "My Data" "B2" $false)
+    Check "Trace: hidden sheet"                      ((TP "Model" "H2" $false) -eq "Hidden!A1 = 9") (TP "Model" "H2" $false)
+    Check "Trace: LET variables skipped"             ((TP "Model" "I2" $false) -eq "B2 = 1000") (TP "Model" "I2" $false)
+    Check "Trace: A1:INDEX(...) keeps A1"            ((TP "Model" "K2" $false) -eq "B2 = 1000 ; D2 = 1112.5") (TP "Model" "K2" $false)
+    Check "Trace: closed file value read from disk"  ((TP "Model" "M2" $false) -like "*TraceExt.xlsx``]Data'!`$A`$1 = 42") (TP "Model" "M2" $false)
+    Check "Trace: dependents on the same sheet"      ((TP "Model" "B2" $true) -eq "C2 = 1050 ; E2 = 790.625 ; I2 = 2001 ; K2 = 3162.5") (TP "Model" "B2" $true)
+    Check "Trace: dependents via a name + direct"    ((TP "Inputs" "C5" $true) -eq "Model!C2 = 1050 ; Model!D2 = 1112.5") (TP "Inputs" "C5" $true)
+    Check "Trace: dependents, this sheet first (+table)" ((TP "My Data" "A2" $true) -eq "B2 = 20 ; Model!D2 = 1112.5 ; Model!G2 = 30") (TP "My Data" "A2" $true)
+    Check "Trace: dependents from a hidden sheet"    ((TP "Hidden" "A1" $true) -eq "Model!H2 = 9") (TP "Hidden" "A1" $true)
+    $ti.Protect()                                     # Excel won't draw arrows here: reads the formulas instead
+    Check "Trace: dependents on a protected sheet"   ((TP "Inputs" "C5" $true) -eq "Model!C2 = 1050 ; Model!D2 = 1112.5") (TP "Inputs" "C5" $true)
+    $ti.Unprotect()
+    Check "Trace: selection put back after arrows"   ("$($xl.ActiveSheet.Name)!$($xl.ActiveCell.Address(0,0))" -eq "Model!A1") "$($xl.ActiveSheet.Name)!$($xl.ActiveCell.Address(0,0))"
+    function TF($a, $keys) { [string]$xl.Run($tag + "TraceFormProbe", "Model", $a, $false, $keys) }
+    $s = TF "D2" "down"
+    Check "Trace window: Down jumps the sheet there" ($s -like "Precedents of D2   (3) |  | Inputs!C5 | Inputs!C5 | esc*") $s
+    $s = TF "D2" "down,esc"
+    Check "Trace window: Esc goes back to the start" ("$($xl.ActiveSheet.Name)!$($xl.ActiveCell.Address(0,0))" -eq "Model!D2") "$($xl.ActiveSheet.Name)!$($xl.ActiveCell.Address(0,0))"
+    $s = TF "D2" "down,enter"
+    Check "Trace window: Enter stays there"          ("$($xl.ActiveSheet.Name)!$($xl.ActiveCell.Address(0,0))" -eq "Inputs!C5") "$($xl.ActiveSheet.Name)!$($xl.ActiveCell.Address(0,0))"
+    $s = TF "C2" "down,right"
+    Check "Trace window: Right on an input says so"  ($s -like "*C5 is an input*") $s
+    $s = TF "D2" "right"
+    Check "Trace window: Right traces into C2"       ($s -like "Precedents of C2   (2) | D2  >  C2 | B2 | Model!B2*") $s
+    $s = TF "D2" "right,left"
+    Check "Trace window: Left comes back out"        ($s -like "Precedents of D2   (3) |  | C2 |*") $s
+    $s = TF "D2" "tab"
+    Check "Trace window: Tab shows dependents"       ($s -like "Dependents of D2   (2) |  | E2 |*") $s
+    $s = TF "E2" "right"
+    Check "Trace window: Right on a range lists its cells" ($s -like "Cells in B2:D2   (3) | E2  >  B2:D2 | B2 |*") $s
+    $s = TF "E2" "filter:tax"
+    Check "Trace window: typing filters"             ($s -like "Precedents of E2   (2) |  | TaxRate |*name holding a value*") $s
+    Sel $tm "B2"; Cmd "TracePrecedents"
+    Check "Trace: input -> status bar, no window"    ([string]$xl.StatusBar -like "*B2 has no formula*") ([string]$xl.StatusBar)
+    Sel $tm "D2"; Cmd "TracePrecedents"
+    Check "Trace: command lists the precedents"      ((RunV "LastTraceText") -eq "C2 = 1050 ; Inputs!C5 = 0.05 ; 'My Data'!A2 = 10") (RunV "LastTraceText")
+    Sel $tm "Z99"; Cmd "TraceDependents"
+    Check "Trace: unused cell -> status bar"         ([string]$xl.StatusBar -like "*nothing in this workbook uses Z99*") ([string]$xl.StatusBar)
+    Check "Trace: no error, no dialog"               (((RunV "UiLastError") -eq "") -and ((RunV "UiShown") -eq "")) "$(RunV 'UiLastError') $(RunV 'UiShown')"
+    $tw.Close($false); Remove-Item $tdir -Recurse -Force -EA SilentlyContinue
+    $wb.Activate()
+
     # ============ % CHANGE / GROWTH: the layouts found in real models ============
     $pc = $wb.Worksheets.Add(); $pc.Name = "Pct"
     function F($a) { $pc.Range($a).Formula }

@@ -49,6 +49,26 @@ try {
         "saved $out\$name.png"
     }
     [void]$xl.Run($tag + 'DemoPalette', '__close')
+    # Trace window: a small model with a name, another sheet and a range
+    $wb = $xl.Workbooks.Add(); while ($wb.Worksheets.Count -lt 2) { [void]$wb.Worksheets.Add() }
+    $m = $wb.Worksheets(1); $m.Name = 'Model'; $in = $wb.Worksheets(2); $in.Name = 'Inputs'
+    $in.Range('C5').Value2 = 0.05; [void]$wb.Names.Add('Growth', '=Inputs!$C$5')
+    $m.Range('B2').Value2 = 1000; $m.Range('C2').Formula = '=B2*(1+Growth)'
+    $m.Range('D2').Formula = '=C2*(1+Inputs!$C$5)+SUM(B2:C2)/2'
+    foreach ($s in @(@('D2', $false, 'down', 'trace-precedents'), @('B2', $true, '', 'trace-dependents'), @('D2', $false, 'right', 'trace-into'))) {
+        [void]$xl.Run($tag + 'DemoTrace', 'Model', $s[0], $s[1], $s[2])
+        Start-Sleep -Milliseconds 700
+        $h = [W.U]::FindWindow('ThunderDFrame', 'ILLXL - Trace')
+        if ($h -eq [IntPtr]::Zero) { "no trace window"; continue }
+        $r = New-Object W.U+RECT; [void][W.U]::GetWindowRect($h, [ref]$r)
+        $bmp = New-Object Drawing.Bitmap ($r.R - $r.L), ($r.B - $r.T)
+        $g = [Drawing.Graphics]::FromImage($bmp); $dc = $g.GetHdc()
+        [void][W.U]::PrintWindow($h, $dc, 2); $g.ReleaseHdc($dc); $g.Dispose()
+        $bmp.Save("$out\$($s[3]).png"); $bmp.Dispose()
+        "saved $out\$($s[3]).png"
+    }
+    [void]$xl.Run($tag + 'DemoTrace', '__close', '', $false, '')
+    $wb.Close($false)
 } finally {
     try { foreach ($f in @($xl.VBE)) {} ; $ai.Close($false); $xl.Quit() } catch {}
     [void][Runtime.InteropServices.Marshal]::ReleaseComObject($xl); $xl = $null; [GC]::Collect(); [GC]::WaitForPendingFinalizers()

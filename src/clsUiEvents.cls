@@ -52,6 +52,14 @@ Private Sub Lst_Click()
     Owner.OnUi Id, "Click"
 End Sub
 
+Private Sub Lst_KeyDown(ByVal KeyCode As MSForms.ReturnInteger, ByVal Shift As Integer)
+    Owner.OnKeyDown Id, KeyCode, Shift          ' frmSettings / frmPalette ignore list ids
+End Sub
+
+Private Sub Lst_DblClick(ByVal Cancel As MSForms.ReturnBoolean)
+    If TypeName(Owner) = "frmTrace" Then Owner.OnUi Id, "DblClick"
+End Sub
+
 Private Sub Cbo_Change()
     Owner.OnUi Id, "Change"
 End Sub
