@@ -14,7 +14,7 @@
       <tab id="tabILLXL" label="ILLXL" keytip="IL">
 
         <!-- ============================== ILLXL ============================== -->
-        <group id="gILLXL" label="ILLXL">
+        <group id="gILLXL" label="ILLXL" image="logo_L">
           <button id="btnSettings" label="Settings" size="large" image="logo_L" getSupertip="Rib_Supertip" tag="ShowSettings"
                   onAction="Rib_Action" getScreentip="Rib_Screentip"/>
           <gallery id="galPreset" label="Preset" size="large" image="presets_L" columns="1" showItemImage="false"
@@ -31,7 +31,7 @@
         </group>
 
         <!-- ============================== NUMBER ============================== -->
-        <group id="gNumber" label="Number">
+        <group id="gNumber" label="Number" image="grp_number_L">
           <gallery id="galNum" label="Number" imageMso="CommaStyle" columns="1" showItemImage="false"
                    invalidateContentOnDrop="true" getItemCount="Gal_Count" getItemLabel="Gal_Label"
                    getItemScreentip="Gal_Screentip" onAction="Gal_Action" getSupertip="Rib_Supertip" tag="CycleNumberFormat"
@@ -69,7 +69,7 @@
         </group>
 
         <!-- ============================== STYLES ============================== -->
-        <group id="gStyles" label="Styles">
+        <group id="gStyles" label="Styles" image="grp_styles_L">
           <button id="btnAutoColor" label="Auto-Color" size="large" image="autocolor_L" getSupertip="Rib_Supertip" tag="AutoColorSelection"
                   onAction="Rib_Action" getScreentip="Rib_Screentip"/>
           <gallery id="galInput" label="Input Style" size="large" image="inputstyle_L" columns="1" itemWidth="40" itemHeight="20"
@@ -109,7 +109,7 @@
         </group>
 
         <!-- ============================== BORDERS ============================== -->
-        <group id="gBorders" label="Borders">
+        <group id="gBorders" label="Borders" image="grp_borders_L">
           <button id="btnOutline" label="Outline + Inside" imageMso="BordersAll" getSupertip="Rib_Supertip" tag="BordersOutlineInside" onAction="Rib_Action" getScreentip="Rib_Screentip"/>
           <button id="btnSumBar" label="Sum Bar" imageMso="BorderTop" getSupertip="Rib_Supertip" tag="ApplySumBar" onAction="Rib_Action" getScreentip="Rib_Screentip"/>
           <button id="btnDblSum" label="Double Sum Bar" imageMso="BorderTopAndDoubleBottom" getSupertip="Rib_Supertip" tag="ApplyDoubleSumBar" onAction="Rib_Action" getScreentip="Rib_Screentip"/>
@@ -122,7 +122,7 @@
         </group>
 
         <!-- ============================== FORMULAS ============================== -->
-        <group id="gFormulas" label="Formulas">
+        <group id="gFormulas" label="Formulas" image="grp_formulas_L">
           <button id="btnCAGR" label="CAGR" image="cagr" getSupertip="Rib_Supertip" tag="InsertCAGR" onAction="Rib_Action" getScreentip="Rib_Screentip"/>
           <button id="btnPctChg" label="% Change" image="pctchg" getSupertip="Rib_Supertip" tag="InsertPercentChange" onAction="Rib_Action" getScreentip="Rib_Screentip"/>
           <button id="btnGrowth" label="Growth Rate" image="growth" getSupertip="Rib_Supertip" tag="ApplyGrowthRate" onAction="Rib_Action" getScreentip="Rib_Screentip"/>
@@ -132,7 +132,7 @@
         </group>
 
         <!-- ============================== HEADERS & CHECKS ============================== -->
-        <group id="gHeaders" label="Headers &amp;&amp; Checks">
+        <group id="gHeaders" label="Headers &amp;&amp; Checks" image="grp_headers_L">
           <button id="btnHeaders" label="Insert Headers" image="headers" getSupertip="Rib_Supertip" tag="InsertHeadersFromPrompt" onAction="Rib_Action" getScreentip="Rib_Screentip"/>
           <button id="btnVarHdr" label="Variance Headers" image="variance" getSupertip="Rib_Supertip" tag="InsertVarianceHeaders" onAction="Rib_Action" getScreentip="Rib_Screentip"/>
           <button id="btnZero" label="Zero-Check" image="zerocheck" getSupertip="Rib_Supertip" tag="ApplyZeroCheckCF" onAction="Rib_Action" getScreentip="Rib_Screentip"/>
@@ -140,7 +140,7 @@
         </group>
 
         <!-- ============================== UNIT TAGS ============================== -->
-        <group id="gTags" label="Unit Tags">
+        <group id="gTags" label="Unit Tags" image="grp_tags_L">
           <gallery id="galTagValue" label="Value" image="tagvalue" columns="3" showItemImage="false"
                    invalidateContentOnDrop="true" getItemCount="Gal_Count" getItemLabel="Gal_Label"
                    getItemScreentip="Gal_Screentip" onAction="Gal_Action" getSupertip="Rib_Supertip" tag="CycleUnitTag_Value_Uniform" getScreentip="Rib_Screentip"/>
@@ -154,13 +154,13 @@
         </group>
 
         <!-- ============================== TRACE ============================== -->
-        <group id="gTrace" label="Trace">
+        <group id="gTrace" label="Trace" image="grp_trace_L">
           <button id="btnTracePre" label="Precedents" size="large" imageMso="TracePrecedents" tag="TracePrecedents" onAction="Rib_Action" getScreentip="Rib_Screentip" getSupertip="Rib_Supertip"/>
           <button id="btnTraceDep" label="Dependents" size="large" imageMso="TraceDependents" tag="TraceDependents" onAction="Rib_Action" getScreentip="Rib_Screentip" getSupertip="Rib_Supertip"/>
         </group>
 
         <!-- ============================== MODEL TOOLS ============================== -->
-        <group id="gModel" label="Model Tools">
+        <group id="gModel" label="Model Tools" image="grp_model_L">
           <button id="btnSendReady" label="Ready to Send" size="large" image="sendready_L" tag="SendReady" onAction="Rib_Action" getScreentip="Rib_Screentip" getSupertip="Rib_Supertip"/>
           <button id="btnPrepShare" label="Prepare to Share" imageMso="FileDocumentInspect" tag="PrepareToShare" onAction="Rib_Action" getScreentip="Rib_Screentip" getSupertip="Rib_Supertip"/>
           <button id="btnDistinct" label="Distinct Formulas" imageMso="FormulaMoreFunctionsMenu" tag="DistinctFormulas" onAction="Rib_Action" getScreentip="Rib_Screentip" getSupertip="Rib_Supertip"/>
@@ -176,14 +176,14 @@
         </group>
 
         <!-- ============================== WORKBOOK ============================== -->
-        <group id="gWorkbook" label="Workbook">
+        <group id="gWorkbook" label="Workbook" image="grp_workbook_L">
           <button id="btnUnhideAll" label="Unhide All" imageMso="SheetUnhide" tag="UnhideAll" onAction="Rib_Action" getScreentip="Rib_Screentip" getSupertip="Rib_Supertip"/>
           <button id="btnGridAll" label="Gridlines (All)" imageMso="ViewGridlinesToggleExcel" tag="ToggleGridlinesAll" onAction="Rib_Action" getScreentip="Rib_Screentip" getSupertip="Rib_Supertip"/>
           <button id="btnCopyAddr" label="Copy Address" imageMso="Copy" tag="CopyCellAddress" onAction="Rib_Action" getScreentip="Rib_Screentip" getSupertip="Rib_Supertip"/>
         </group>
 
         <!-- ============================== TOOLS ============================== -->
-        <group id="gTools" label="Tools">
+        <group id="gTools" label="Tools" image="grp_tools_L">
           <button id="btnAbs" label="Absolute Refs" image="refabs" getSupertip="Rib_Supertip" tag="MakeRefsAbsolute" onAction="Rib_Action" getScreentip="Rib_Screentip"/>
           <button id="btnRel" label="Relative Refs" image="refrel" getSupertip="Rib_Supertip" tag="MakeRefsRelative" onAction="Rib_Action" getScreentip="Rib_Screentip"/>
           <button id="btnNextBlank" label="Next Blank" imageMso="GoTo" getSupertip="Rib_Supertip" tag="GoToNextBlank" onAction="Rib_Action" getScreentip="Rib_Screentip"/>

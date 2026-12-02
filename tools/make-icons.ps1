@@ -99,6 +99,33 @@ $icons = [ordered]@{
     roundfn    = { param($cv) Txt $cv '1.5' 54 $INK 64 40; Line $cv $BLUE 8 @(64, 62, 64, 92) -Arrow; Txt $cv '2' 40 $BLUE 64 112 }
     update     = { param($cv) $p = New-Object Drawing.Pen $GREEN, 12; $p.EndCap = 'Round'; $p.StartCap = 'Round'
                    $cv.DrawArc($p, 18, 18, 92, 92, 300, 290); Poly $cv $GREEN @(96, 6, 120, 40, 82, 44) }
+    # ---- group icons: shown when Excel shrinks a whole group to one button on a
+    #      narrow window. Each has its own color + shape so they don't blend.
+    grp_number = { param($cv) Fill $cv $GREEN 4 4 120 120 22; Txt $cv '$' 74 $WHITE 42 62; Txt $cv '%' 56 (C '#BBF7D0') 92 74 }
+    grp_styles = { param($cv) $b = { param($c) New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(225, $c)) }
+                   $cv.FillEllipse((& $b $RED), 8, 10, 70, 70); $cv.FillEllipse((& $b $AMBER), 50, 10, 70, 70)
+                   $cv.FillEllipse((& $b $BLUE), 29, 50, 70, 70) }
+    grp_borders= { param($cv) Stroke $cv $INK 5 12 12 104 104 4; Line $cv $INK 4 @(64, 14, 64, 114); Line $cv $INK 4 @(14, 64, 114, 64)
+                   Line $cv $CYAN 12 @(8, 116, 120, 116) }
+    grp_formulas={ param($cv) Fill $cv $BLUE 4 4 120 120 22; Txt $cv 'fx' 78 $WHITE 64 60 'Georgia' 'Bold, Italic' }
+    grp_headers= { param($cv) Fill $cv $NAVY 6 10 116 40 8; Fill $cv $WHITE 22 24 60 12 5
+                   $cv.FillEllipse((New-Object Drawing.SolidBrush $GREEN), 40, 56, 66, 66)
+                   Line $cv $WHITE 10 @(56, 90, 68, 102, 90, 76) }
+    grp_tags   = { param($cv) Poly $cv $AMBER @(6, 36, 84, 36, 122, 64, 84, 92, 6, 92)
+                   $cv.FillEllipse((New-Object Drawing.SolidBrush $WHITE), 88, 56, 16, 16); Txt $cv 'mln' 32 $NAVY 44 64 }
+    grp_trace  = { param($cv) Line $cv $INK 7 @(30, 30, 86, 60) -Arrow; Line $cv $INK 7 @(30, 98, 86, 68) -Arrow
+                   foreach ($n in @(@(24, 26, $CYAN), @(24, 102, $CYAN), @(104, 64, $BLUE))) {
+                       $cv.FillEllipse((New-Object Drawing.SolidBrush $n[2]), $n[0] - 18, $n[1] - 18, 36, 36) } }
+    grp_model  = { param($cv) $p = New-Object Drawing.Pen $AMBER, 12; $cv.DrawEllipse($p, 10, 10, 78, 78)
+                   Line $cv $AMBER 16 @(80, 80, 116, 116); Line $cv $GREEN 10 @(30, 50, 44, 64, 68, 36) }
+    grp_workbook={ param($cv) $PUR = C '#7C3AED'; $LAV = C '#C4B5FD'
+                   Fill $cv $LAV 30 8 90 74 10; Fill $cv $PUR 18 24 90 74 10; Fill $cv $WHITE 30 38 66 46 4
+                   foreach ($x in 12, 48, 84) { Fill $cv $PUR $x 102 32 20 5 } }
+    grp_tools  = { param($cv) $g = New-Object Drawing.SolidBrush $INK
+                   for ($a = 0; $a -lt 360; $a += 45) {
+                       $m = New-Object Drawing.Drawing2D.Matrix; $m.RotateAt($a, [Drawing.PointF]::new(64, 64)); $cv.Transform = $m
+                       $cv.FillRectangle($g, 52, 4, 24, 30); $cv.ResetTransform() }
+                   $cv.FillEllipse($g, 16, 16, 96, 96); $cv.FillEllipse((New-Object Drawing.SolidBrush $CYAN), 44, 44, 40, 40) }
 }
 
 #---- render ---------------------------------------------------------------------------
