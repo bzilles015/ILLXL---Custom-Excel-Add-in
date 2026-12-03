@@ -2,14 +2,14 @@
 # `git push` (.git/hooks/pre-push), or by hand:  pwsh -File tools\publish-copies.ps1
 #
 #   This PC               ->  installs build\ILLXL - Nexcess.xlam (skipped while Excel is open)
-#   Company Google Drive  ->  Nexcess add-in + its shortcut PDF
+#   Company Google Drive  ->  ...BrucexcelILLXL : Nexcess add-in + its shortcut PDF
 #   Personal OneDrive     ->  the whole project (tracked files) + both add-ins + both PDFs
 #                             (anything else already in that folder is left alone)
 # A folder that isn't reachable (drive not mounted) is skipped with a warning;
 # it never blocks the push.
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
-$company = 'G:\.shortcut-targets-by-id\1no7prFr3aW4MAwZp0Ui6oyBuZs1riAQV\Finance Share\Bruce\Excel'
+$company = 'G:\.shortcut-targets-by-id\1no7prFr3aW4MAwZp0Ui6oyBuZs1riAQV\Finance Share\Bruce\Excel\ILLXL'
 $onedrive = 'C:\Users\bruceilles\OneDrive\03.) Courses\Financial Modeling\ILLXL - CUSTOM EXCEL ADD-IN'
 $nexBuild = Join-Path $repo 'build\ILLXL - Nexcess.xlam'
 
