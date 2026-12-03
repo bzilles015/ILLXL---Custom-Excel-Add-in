@@ -71,6 +71,28 @@ def swatch(color, label=""):
     return f'<span class="sw" style="background:{html.escape(color)}">{html.escape(label)}</span>'
 
 
+def preset_rows(folder):
+    """Name | description rows for every preset .ini in presets/ or presets/library/ (Nexcess is private - skipped)."""
+    rows = ""
+    for f in sorted(folder.glob("*.ini")):
+        if f.stem == "Nexcess":
+            continue
+        info = read_ini_path(f).get("Info", {})
+        rows += f"<tr><td class='k'><b>{html.escape(info.get('Name', f.stem))}</b></td><td>{html.escape(info.get('Description', ''))}</td></tr>"
+    return rows
+
+
+def read_ini_path(path):
+    data, sec = {}, None
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
+        t = line.strip()
+        if t.startswith("[") and "]" in t:
+            sec = t[1:t.index("]")].strip(); data[sec] = {}
+        elif sec and "=" in t and not t.startswith(";"):
+            k, v = t.split("=", 1); data[sec][k.strip()] = v.strip()
+    return data
+
+
 def build_html(preset):
     ini = read_ini(preset)
     keys = ini.get("Keys", {})
@@ -154,11 +176,35 @@ def build_html(preset):
       <p>{len(cmds)} commands on the keyboard and the ILLXL ribbon tab - number formats, styles, borders, formulas,
       unit tags and model tools. Every list, color and key comes from a preset you can edit in the Settings window
       (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>).</p>
-      <div class="stats"><div><b>{len(cmds)}</b><span>COMMANDS</span></div><div><b>3</b><span>PRESETS</span></div>
+      <div class="stats"><div><b>{len(cmds)}</b><span>COMMANDS</span></div><div><b>10</b><span>PRESETS AT ONCE</span></div>
       <div><b>FREE</b><span>ALWAYS</span></div></div>
       <div class="meta">Preset shown: {html.escape(preset)} &nbsp;|&nbsp; github.com/bzilles015 &nbsp;|&nbsp; linkedin.com/in/brucezacharyilles</div>
     </div>
     {''.join(f'<div style="page-break-before: always"></div>{run}' + ''.join(groups[g] for g in pg) for pg in command_pages)}
+    <div style="page-break-before: always"></div>{run}
+    <h2>Presets: switch, share and load</h2>
+    <p class="sub">A preset is one plain-text <b>.ini</b> file holding every format cycle, color, font, input and header style, unit tag and shortcut key. Switch the whole add-in in one click - handy if you move between clients or firms.</p>
+    <section><h2>Switch</h2><ul class="tips">
+      <li><b>From the ribbon</b> - ILLXL tab &gt; <b>Preset</b> dropdown &gt; pick one. The active preset has a check; every tooltip updates to its shortcut keys.</li>
+      <li><b>From Settings</b> - {key_html(keys.get('ShowSettings', ''))} &gt; <b>Presets</b> &gt; select one &gt; <b>Make Active</b>.</li>
+      <li>Keep up to <b>10</b> presets at once. The list and dropdown show only the ones you have - no empty slots.</li>
+    </ul></section>
+    <section><h2>Load presets from a file or a folder</h2><ul class="tips">
+      <li><b>One file</b> - Settings &gt; Presets &gt; <b>Import...</b> &gt; pick a <b>.ini</b>. It is added under the name inside the file (a preset of the same name asks before it is replaced). At 10 presets it asks which one to replace.</li>
+      <li><b>A whole folder</b> - Settings &gt; Presets &gt; <b>Import Folder...</b> &gt; pick the folder. Every preset <b>.ini</b> in it is added, presets you already have are skipped, and it stops at 10 and tells you what it skipped. Use this when you start with a new firm: drop their files in one folder and import it.</li>
+      <li><b>The preset library</b> - download the <b>presets/library</b> folder from github.com/bzilles015 (or the <b>ILLXL-preset-library.zip</b> on the Releases page), unzip it, then <b>Import Folder...</b> on it. The presets are listed below.</li>
+      <li><b>Open Folder</b> shows where presets live: <code>%APPDATA%\ILLXL\presets</code>. Dropping a <b>.ini</b> in there by hand works too (Settings &gt; Presets shows it after you reopen Settings).</li>
+    </ul></section>
+    <section><h2>Share and make your own</h2><ul class="tips">
+      <li><b>Export...</b> saves the selected preset as a <b>.ini</b> to email or keep per client.</li>
+      <li><b>Make one for a firm</b> - switch to the closest preset, <b>Duplicate...</b> it with the firm's name, change formats, colors, fonts and keys in Settings, <b>Save</b>, then <b>Export</b>.</li>
+      <li><b>Edit in Notepad</b> - lines starting with <b>;</b> are notes; colors are hex <b>#RRGGBB</b>; lists run 1, 2, 3 in cycle order. Anything you leave out falls back to the ILLXL defaults, so a broken line can never break a shortcut.</li>
+      <li><b>Rename / Delete / Reset to Shipped</b> are in the same window. Deleting the active preset switches to another one.</li>
+    </ul></section>
+    <div class="cols">
+      <section><h2>Ships with ILLXL</h2><table>{preset_rows(ROOT / "presets")}</table></section>
+      <section><h2>Preset library (download)</h2><table>{preset_rows(ROOT / "presets" / "library")}</table></section>
+    </div>
     <div style="page-break-before: always"></div>{run}
     <h2>Your preset: {html.escape(preset)}</h2><p class="sub">{html.escape(ini.get('Info', {}).get('Description', ''))}</p>
     <div class="cols">
@@ -186,7 +232,7 @@ def build_html(preset):
       <li><b>Undo</b> - Ctrl+Z undoes any ILLXL command (values, formulas and formatting) for selections up to 5,000 cells.</li>
       <li><b>Whole columns</b> - selecting a whole column works on the rows you actually use, so it is instant.</li>
       <li><b>Performance Mode</b> - manual calc, events and conditional formatting off for heavy formatting. Ctrl+S saves with your normal calc setting, and it turns itself off if the model is closed.</li>
-      <li><b>Presets</b> - switch everything (formats, colors, keys) in one click from the ribbon or Settings. Share one by exporting its .ini file.</li>
+      <li><b>Presets</b> - switch everything (formats, colors, keys) in one click from the ribbon or Settings. Import a file or a whole folder, keep up to 10, and share one by exporting its .ini file (see the Presets page).</li>
       <li><b>Keys switched off</b> - {html.escape(ini.get('General', {}).get('DisabledKeys', ''))} (hit by accident far more often than on purpose).</li>
     </ul></section>
     """
