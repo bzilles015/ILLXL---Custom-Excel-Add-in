@@ -201,10 +201,10 @@ def build_html(preset):
       <li><b>Edit in Notepad</b> - lines starting with <b>;</b> are notes; colors are hex <b>#RRGGBB</b>; lists run 1, 2, 3 in cycle order. Anything you leave out falls back to the ILLXL defaults, so a broken line can never break a shortcut.</li>
       <li><b>Rename / Delete / Reset to Shipped</b> are in the same window. Deleting the active preset switches to another one.</li>
     </ul></section>
-    <div class="cols">
-      <section><h2>Ships with ILLXL</h2><table>{preset_rows(ROOT / "presets")}</table></section>
-      <section><h2>Preset library (download)</h2><table>{preset_rows(ROOT / "presets" / "library")}</table></section>
-    </div>
+    <div style="page-break-before: always"></div>{run}
+    <h2>Presets you can load</h2><p class="sub">Ships with ILLXL: already inside the add-in. Preset library: download from GitHub, then Settings &gt; Presets &gt; Import Folder.</p>
+    <section><h2>Ships with ILLXL</h2><table>{preset_rows(ROOT / "presets")}</table></section>
+    <section><h2>Preset library (download)</h2><table>{preset_rows(ROOT / "presets" / "library")}</table></section>
     <div style="page-break-before: always"></div>{run}
     <h2>Your preset: {html.escape(preset)}</h2><p class="sub">{html.escape(ini.get('Info', {}).get('Description', ''))}</p>
     <div class="cols">
