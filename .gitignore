@@ -25,3 +25,6 @@ tools/icons-sheet.png
 
 # Python cache
 __pycache__/
+
+# private edition preset - kept out of the public repo
+presets/Nexcess.ini

@@ -18,10 +18,10 @@ Option Explicit
 '     %APPDATA%\ILLXL\presets\<Name>.ini   up to MAX_PRESETS (10) of them
 '     %APPDATA%\ILLXL\settings.ini         remembers the active preset
 '
-'   The shipped presets (Classic, Investment Banking, Corporate FP&A; plus Nexcess
-'   in the Nexcess build) are also stored on the
+'   The shipped presets (Classic, Investment Banking, Corporate FP&A; plus Company
+'   in the Company build) are also stored on the
 '   add-in's hidden _Presets sheet. They are written to disk on first run,
-'   and the FIRST shipped preset (the edition's default - Nexcess or Bruce
+'   and the FIRST shipped preset (the edition's default - Company or Classic
 '   Home) is the fallback for anything a preset
 '   leaves out or gets wrong - so a broken file can never break a shortcut.
 '
@@ -951,7 +951,7 @@ Private Sub MigrateOldPresetNames()
 End Sub
 
 ' The edition's default preset = first column of the _Presets sheet
-' (Nexcess in the Nexcess build, Classic in the public build)
+' (Company in the Company build, Classic in the public build)
 Public Function BasePreset() As String
     BasePreset = ThisWorkbook.Worksheets(PRESET_SHEET).Cells(1, 1).Value
 End Function

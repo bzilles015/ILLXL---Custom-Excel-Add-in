@@ -69,7 +69,7 @@ Sub AutoColorSelection()
             End If
         Next c
     End If
-    ' Colors come from the preset's [AutoColor] section (Nexcess defaults shown)
+    ' Colors come from the preset's [AutoColor] section (Company defaults shown)
     If Not rLinks Is Nothing Then rLinks.Font.Color = cfgClrExternal       ' red = external link
     If Not rSheet Is Nothing Then rSheet.Font.Color = cfgClrCrossSheet     ' green = cross-sheet ref
     If Not rOps Is Nothing Then rOps.Font.Color = cfgClrFormula            ' black = formula
@@ -244,10 +244,10 @@ End Sub
 '     Each style = fill + font color + a hairline dotted border, so input
 '     cells read as a group without heavy formatting noise.
 '
-'     Nexcess preset:
+'     Company preset:
 '     STEP  STYLE          FILL     FONT        TYPICAL USE
 '     ----  -------------  -------  ----------  -------------------------------
-'     1     Nexcess        #FFFFCC  Soft Blue   Nexcess primary assumption
+'     1     Company        #FFFFCC  Soft Blue   Company primary assumption
 '     2     Warm Input    #FFF2CC  Blue        Signature warm yellow hardcode
 '     3     Banker Input   #FFFFCC  Blue        Standard banker hardcode style
 '     4     Gray           #D9D9D9  Blue        Linked / locked / non-editable
@@ -276,8 +276,8 @@ End Sub
 ' the active preset, so it keeps working if you reorder the cycle. If the
 ' preset has no style with that name, Excel just beeps. Undoable via Ctrl+Z.
 '
-'   ApplyInputNexcess   "Nexcess"       primary hardcoded drivers (Nexcess models)
-'   ApplyInputWarm     "Warm Input"   hardcodes in personal / non-Nexcess models
+'   ApplyInputCompany   "Company"       primary hardcoded drivers (Company models)
+'   ApplyInputWarm     "Warm Input"   hardcodes in personal / non-Company models
 '   ApplyInputBanker    "Banker Input"  classic IB / WSP / Macabacus hardcode
 '   ApplyInputGray      "Gray"          linked / locked - "do not edit"
 '   ApplyInputPeach     "FMWC Peach"    temporary overrides, outliers, follow-ups
@@ -358,7 +358,7 @@ End Sub
 
 '------------------------------------------------------------------------------
 ' S07 - CycleHeaderStyle  (Ctrl+Alt+Shift+H)     list: preset [HeaderStyles]
-'     Nexcess preset: Nexcess Navy > Mid Navy > Black > Blue > Cream
+'     Company preset: Company Navy > Mid Navy > Black > Blue > Cream
 '------------------------------------------------------------------------------
 Sub CycleHeaderStyle()
     If TypeName(Selection) <> "Range" Then Exit Sub
@@ -400,7 +400,7 @@ End Sub
 
 '------------------------------------------------------------------------------
 ' S09 - InsertVarianceHeaders  (Ctrl+Alt+Shift+D)
-'     Labels: preset [Headers] VarianceLabels (Nexcess: AvF % / AvB% / Var AvB)
+'     Labels: preset [Headers] VarianceLabels (Company: AvF % / AvB% / Var AvB)
 '------------------------------------------------------------------------------
 Sub InsertVarianceHeaders()
     If TypeName(Selection) <> "Range" Then Exit Sub
@@ -598,7 +598,7 @@ End Sub
 
 '--------------------------------------------------------------------
 ' S18 - CycleTabColor  (Ctrl+Alt+Shift+W)     list: preset [TabColors]
-'     Nexcess preset: none > Blue (output) > Yellow (inputs) > Green (calcs)
+'     Company preset: none > Blue (output) > Yellow (inputs) > Green (calcs)
 '                     > Purple (pivots/PQ) > Red (review) > Gray (archive)
 '--------------------------------------------------------------------
 Sub CycleTabColor()

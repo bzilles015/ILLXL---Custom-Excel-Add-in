@@ -369,7 +369,7 @@ Private Sub ShowPage(ByVal key As String)
     Next k
     titles = Array("presets|Presets", "formats|Number Formats", "colors|Colors & Styles", _
                    "fonts|Fonts & Borders", "tags|Tags & Headers", "keys|Shortcuts")
-    subs = Array("Up to 3. The active preset drives every shortcut. Click one to edit it.", _
+    subs = Array("Up to 10. The active preset drives every shortcut. Click one to edit it.", _
                  "Each press of the shortcut moves to the next format in the list.", _
                  "Cycle colors, input and header styles, and the Auto-Color convention.", _
                  "Which fonts and border weights the cycles step through.", _

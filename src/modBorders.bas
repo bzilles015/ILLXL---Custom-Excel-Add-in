@@ -27,7 +27,7 @@ Option Explicit
 '------------------------------------------------------------------------------
 ' Shared Border Cycle Helper
 '------------------------------------------------------------------------------
-' Steps come from the preset ([Borders] CycleSteps - Nexcess: thin > none >
+' Steps come from the preset ([Borders] CycleSteps - Company: thin > none >
 ' medium > hairline). Restarts at step 1 when the selection changes.
 Private Sub CycleBorder(ByVal edge As XlBordersIndex, _
                         ByRef index As Integer, _
