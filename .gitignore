@@ -28,3 +28,6 @@ __pycache__/
 
 # private edition preset - kept out of the public repo
 presets/Nexcess.ini
+
+# local backup targets (personal paths)
+tools/publish-targets.local.ps1

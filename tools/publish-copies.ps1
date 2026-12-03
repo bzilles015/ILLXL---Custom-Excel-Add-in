@@ -9,8 +9,8 @@
 # it never blocks the push.
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
-$company = 'G:\.shortcut-targets-by-id\1no7prFr3aW4MAwZp0Ui6oyBuZs1riAQV\Finance Share\Bruce\Excel\ILLXL'
-$onedrive = 'C:\Users\bruceilles\OneDrive\03.) Courses\Financial Modeling\ILLXL - CUSTOM EXCEL ADD-IN'
+$company = $null; $onedrive = $null            # set in tools\publish-targets.local.ps1 (not in git)
+$localTargets = Join-Path $PSScriptRoot 'publish-targets.local.ps1'; if (Test-Path $localTargets) { . $localTargets }
 $nexBuild = Join-Path $repo 'build\ILLXL - Nexcess.xlam'
 
 function Put([string]$src, [string]$dst) {
@@ -32,15 +32,15 @@ if (Get-Process EXCEL -EA SilentlyContinue) {
 }
 
 # Company drive
-if (Test-Path $company) {
+if ($company -and (Test-Path $company)) {
     $n = 0
     $n += Put $nexBuild (Join-Path $company 'ILLXL - Nexcess.xlam')
     $n += Put (Join-Path $repo 'ILLXL_Shortcut_Reference_Nexcess.pdf') (Join-Path $company 'ILLXL_Shortcut_Reference_Nexcess.pdf')
     "ILLXL copies: company drive - $n file(s) updated"
 } else { "ILLXL copies: WARNING company drive not reachable, skipped ($company)" }
 
-# Personal OneDrive
-if (Test-Path $onedrive) {
+# Personal OneDrive (folders come from the local targets file)
+if ($onedrive -and (Test-Path $onedrive)) {
     $n = 0
     foreach ($f in (git -C $repo ls-files)) {
         $n += Put (Join-Path $repo $f) (Join-Path $onedrive ($f -replace '/', '\'))
