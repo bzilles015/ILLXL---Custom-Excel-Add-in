@@ -125,6 +125,7 @@ Public Sub OnUi(ByVal id As String, ByVal evt As String)
         Case "btnRename":     PresetRename
         Case "btnDelete":     PresetDelete
         Case "btnImport":     PresetImport
+        Case "btnImportFolder": PresetImportFolder
         Case "btnExport":     PresetExport
         Case "btnReset":      PresetReset
         Case "btnFolder":     OpenPresetFolder
@@ -243,7 +244,7 @@ Private Sub BuildUi()
 End Sub
 
 Private Sub BuildPresetsPage(ByVal pg As Object)
-    Set Ctl("lstPresets") = NewList(pg, "lstPresets", 0, 0, 300, 112, 2, "200;90")
+    Set Ctl("lstPresets") = NewList(pg, "lstPresets", 0, 0, 300, 112, 2, "200;90")   ' only presets you have; scrolls past ~7
     NewButton pg, "btnActivate", "Make Active", 316, 0, 170, 24, "P"
     NewButton pg, "btnDuplicate", "Duplicate...", 316, 30, 170, 24
     NewButton pg, "btnRename", "Rename...", 316, 60, 170, 24
@@ -252,11 +253,13 @@ Private Sub BuildPresetsPage(ByVal pg As Object)
     NewButton pg, "btnExport", "Export...", 123, 124, 115, 24
     NewButton pg, "btnReset", "Reset to Shipped", 246, 124, 115, 24
     NewButton pg, "btnFolder", "Open Folder", 371, 124, 115, 24
-    NewLabel pg, "Description", 0, 164, CW, 14, 8.5, True, cMuted
-    Set Ctl("bind:Info:Description") = NewText(pg, "bind:Info:Description", 0, 180, CW, 40, True)
+    NewButton pg, "btnImportFolder", "Import Folder...", 0, 152, 115, 24
+    NewLabel pg, "Description", 0, 186, CW, 14, 8.5, True, cMuted
+    Set Ctl("bind:Info:Description") = NewText(pg, "bind:Info:Description", 0, 202, CW, 40, True)
     NewLabel pg, "Presets live in %APPDATA%\ILLXL\presets as plain .ini files - share one by " & _
                  "exporting it. Save writes the preset you are editing; if it is the active one, " & _
-                 "your shortcuts update immediately.", 0, 236, CW, 44, 8.5, False, cMuted
+                 "your shortcuts update immediately. Import Folder adds every preset in a folder " & _
+                 "(up to " & MAX_PRESETS & " in all).", 0, 250, CW, 44, 8.5, False, cMuted
 End Sub
 
 Private Sub BuildFormatsPage(ByVal pg As Object)
@@ -667,6 +670,14 @@ Private Sub PresetImport()
     If Not ConfirmLeave() Then Exit Sub
     nm = ImportPreset()
     If Len(nm) > 0 Then LoadEdit nm: SetStatus "Imported '" & nm & "'.", cOk
+End Sub
+
+Private Sub PresetImportFolder()
+    Dim n As Long
+    If Not ConfirmLeave() Then Exit Sub
+    n = ImportPresetFolder()
+    RefreshPresets
+    If n > 0 Then SetStatus "Imported " & n & " preset" & IIf(n = 1, "", "s") & ".", cOk
 End Sub
 
 Private Sub PresetExport()

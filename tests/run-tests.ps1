@@ -239,7 +239,7 @@ try {
     Check "${Def}: hardcode color" ($s1.Range("S1").Font.Color -eq (Hex $P.AutoColor.Hardcode)) $s1.Range("S1").Font.Color
 
     # Switch to a different preset: its hardcode color and first input style apply
-    $Alt = if ($Def -eq 'Bruce Home') { 'Banker' } else { 'Bruce Home' }; $A = Pre $Alt
+    $Alt = if ($Def -eq 'Classic') { 'Investment Banking' } else { 'Classic' }; $A = Pre $Alt
     [void]$xl.Run($tag + "ApplyPreset", $Alt)
     Sel $s1 "S1"; Run "AutoColorSelection"
     Check "${Alt}: hardcode color" ($s1.Range("S1").Font.Color -eq (Hex $A.AutoColor.Hardcode)) $s1.Range("S1").Font.Color
@@ -328,9 +328,38 @@ try {
     # --- Settings window: drive every page without showing it ------------------
     $uiRoot = "$root\ui"
     [void]$xl.Run($tag + "SetSettingsRoot", $uiRoot, $true); [void]$xl.Run($tag + "LoadSettings")
-    Remove-Item "$uiRoot\presets\Banker.ini"                 # room for Duplicate (max 3)
+    Remove-Item "$uiRoot\presets\Investment Banking.ini"       # room for Duplicate
     $ui = RunV "SettingsUiSelfTest"
     Check "Settings window self-test" ($ui -eq '') $ui
+    [void]$xl.Run($tag + "SetSettingsRoot", $root, $true); [void]$xl.Run($tag + "ApplyPreset", $Def)
+
+    # --- Preset library: limit of 10, folder import, old-name migration --------
+    $lib = Join-Path $PSScriptRoot '..\presets\library'
+    $libFiles = @(Get-ChildItem $lib -Filter *.ini)
+    Check "Library ships presets" ($libFiles.Count -ge 9) $libFiles.Count
+    $impRoot = Join-Path $env:TEMP ("illxl_imp_" + [guid]::NewGuid().ToString('N').Substring(0, 8))
+    [void]$xl.Run($tag + "SetSettingsRoot", $impRoot, $true); [void]$xl.Run($tag + "LoadSettings")
+    $before = [int](RunV "PresetCount")
+    $res = [string]($xl.Run($tag + "ImportFolderTest", $lib, $false))
+    $cnt = [int]($res.Split('|')[0])
+    Check "Folder import stops at the limit of 10" (([int](RunV "PresetCount")) -eq 10) ("count=" + (RunV "PresetCount") + " before=$before")
+    Check "Folder import reports what it skipped" (($libFiles.Count + $before -gt 10) -eq ($res -match 'limit of 10')) $res
+    Check "Importing the same folder again adds nothing" (([string]($xl.Run($tag + "ImportFolderTest", $lib, $false))).StartsWith('0|'))
+    Remove-Item "$impRoot\presets\*.ini" -Force; [void]$xl.Run($tag + "LoadSettings")
+    foreach ($lf in $libFiles) {                                   # every library preset loads cleanly
+        $nm = [IO.Path]::GetFileNameWithoutExtension($lf.Name)
+        Copy-Item $lf.FullName "$impRoot\presets\$nm.ini" -Force
+        [void]$xl.Run($tag + "ApplyPreset", $nm)
+        Check "Library '$nm' loads with no warnings" ((RunV "SettingsWarnings") -eq '' -and (RunV "ActivePresetName") -eq $nm) (RunV "SettingsWarnings")
+        Remove-Item "$impRoot\presets\$nm.ini" -Force
+    }
+    Remove-Item "$impRoot\presets\*.ini" -Force
+    Set-Content "$impRoot\presets\Bruce Home.ini" "[Info]`nName=Bruce Home`n[InputStyles]`n1=Bruce Input | #FFF2CC | #0000FF | #000000" -Encoding UTF8
+    Set-Content "$impRoot\settings.ini" "[General]`nActivePreset=Bruce Home" -Encoding UTF8
+    [void]$xl.Run($tag + "LoadSettings")
+    Check "Old 'Bruce Home' preset is renamed Classic" ((Test-Path "$impRoot\presets\Classic.ini") -and -not (Test-Path "$impRoot\presets\Bruce Home.ini") -and (RunV "ActivePresetName") -eq 'Classic') (RunV "ActivePresetName")
+    Check "...and keeps its custom style under the new name" ((Get-Content "$impRoot\presets\Classic.ini" -Raw) -match 'Warm Input')
+    Remove-Item $impRoot -Recurse -Force -EA SilentlyContinue
     [void]$xl.Run($tag + "SetSettingsRoot", $root, $true); [void]$xl.Run($tag + "ApplyPreset", $Def)
 
     Check "Back to ${Def}: no warnings" ((RunV "SettingsWarnings") -eq '') (RunV "SettingsWarnings")

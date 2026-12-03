@@ -15,10 +15,11 @@ Option Explicit
 '   plain-text preset file instead of being hard-coded in the macros.
 '
 '   Files (UTF-8, editable in Notepad, easy to share):
-'     %APPDATA%\ILLXL\presets\<Name>.ini   up to MAX_PRESETS of them
+'     %APPDATA%\ILLXL\presets\<Name>.ini   up to MAX_PRESETS (10) of them
 '     %APPDATA%\ILLXL\settings.ini         remembers the active preset
 '
-'   The shipped presets (Nexcess, Bruce Home, Banker) are also stored on the
+'   The shipped presets (Classic, Investment Banking, Corporate FP&A; plus Nexcess
+'   in the Nexcess build) are also stored on the
 '   add-in's hidden _Presets sheet. They are written to disk on first run,
 '   and the FIRST shipped preset (the edition's default - Nexcess or Bruce
 '   Home) is the fallback for anything a preset
@@ -34,7 +35,7 @@ Option Explicit
 '==============================================================================
 
 '==== Constants ====
-Public Const MAX_PRESETS As Long = 3
+Public Const MAX_PRESETS As Long = 10          ' presets you can keep on disk at once
 Public Const CLR_NONE    As Long = -1           ' "none"   (no fill / no tab color)
 Public Const CLR_STRIPE  As Long = -2           ' "stripe" (diagonal stripe fill)
 Public Const BDR_NONE    As Long = 0            ' border cycle step: no line
@@ -110,6 +111,7 @@ Public Sub LoadSettings()
     Dim path As String
     Warnings = ""
     EnsurePresetFiles
+    MigrateOldPresetNames
 
     Set BaseIni = ParseIni(BuiltInText(BasePreset()))
     Set Ini = ParseIni(BuiltInText(BasePreset()))
@@ -183,7 +185,7 @@ End Sub
 
 '------------------------------------------------------------------------------
 ' P05 - ImportPreset - copy a shared .ini into the presets folder
-'     Uses the [Info] Name inside the file. At MAX_PRESETS, asks which to replace.
+'     Uses the [Info] Name inside the file. At MAX_PRESETS (10), asks which to replace.
 '     Returns the imported preset's name ("" if canceled).
 '------------------------------------------------------------------------------
 Public Function ImportPreset() As String
@@ -213,6 +215,59 @@ Public Function ImportPreset() As String
 
     WriteUtf8 PresetPath(nm), txt
     ImportPreset = nm
+End Function
+
+'------------------------------------------------------------------------------
+' P05b - ImportPresetsFromFolder - add every .ini in a folder (e.g. a client's
+'     style pack, or the library\ folder from GitHub). Skips files that are not
+'     ILLXL presets and stops at MAX_PRESETS. A preset with the same name is
+'     replaced only when replaceSame is True. Returns how many were imported;
+'     'report' lists anything skipped and why.
+'------------------------------------------------------------------------------
+Public Function ImportPresetsFromFolder(ByVal folder As String, ByVal replaceSame As Boolean, _
+                                        ByRef report As String) As Long
+    Dim files() As String, nFiles As Long, f As String, i As Long
+    Dim txt As String, nm As String, n As Long
+    EnsurePresetFiles
+    If Right$(folder, 1) = "\" Then folder = Left$(folder, Len(folder) - 1)
+
+    ' Collect the file names first: the checks below call Dir$ themselves
+    f = Dir$(folder & "\*.ini")
+    Do While Len(f) > 0
+        ReDim Preserve files(nFiles): files(nFiles) = f: nFiles = nFiles + 1
+        f = Dir$
+    Loop
+
+    For i = 0 To nFiles - 1
+        txt = ReadUtf8(folder & "\" & files(i))
+        If InStr(1, txt, "[Info]", vbTextCompare) = 0 Then
+            report = report & "  " & files(i) & " - not an ILLXL preset" & vbLf
+        Else
+            nm = SafeName(IniValue(ParseIni(txt), "Info", "Name", Left$(files(i), Len(files(i)) - 4)))
+            If PresetExists(nm) Then
+                If replaceSame Then
+                    WriteUtf8 PresetPath(nm), txt: n = n + 1
+                Else
+                    report = report & "  " & nm & " - you already have it" & vbLf
+                End If
+            ElseIf PresetCount() >= MAX_PRESETS Then
+                report = report & "  " & nm & " - limit of " & MAX_PRESETS & " presets reached" & vbLf
+            Else
+                WriteUtf8 PresetPath(nm), txt: n = n + 1
+            End If
+        End If
+    Next i
+    ImportPresetsFromFolder = n
+End Function
+
+' Same, with a folder picker and a summary message (the Import Folder button)
+Public Function ImportPresetFolder() As Long
+    Dim folder As Variant, rep As String, n As Long
+    folder = UiPickFolder("Pick the folder that holds the .ini presets")
+    If VarType(folder) = vbBoolean Then Exit Function
+    n = ImportPresetsFromFolder(CStr(folder), False, rep)
+    UiMsg "Imported " & n & " preset" & IIf(n = 1, "", "s") & "." & IIf(Len(rep) > 0, vbLf & vbLf & "Skipped:" & vbLf & rep, ""), vbInformation
+    ImportPresetFolder = n
 End Function
 
 '------------------------------------------------------------------------------
@@ -292,6 +347,13 @@ Public Function SettingsUiSelfTest() As String
     Set f = New frmSettings                         ' builds every page; nothing is shown
     SettingsUiSelfTest = f.SelfTest()
     Unload f
+End Function
+
+' Test hook - folder import without any dialog. Returns "count|skipped report"
+Public Function ImportFolderTest(ByVal folder As String, ByVal replaceSame As Boolean) As String
+    Dim rep As String, n As Long
+    n = ImportPresetsFromFolder(folder, replaceSame, rep)
+    ImportFolderTest = n & "|" & rep
 End Function
 
 ' Test hook - open the window on one page without blocking (for screenshots)
@@ -863,13 +925,33 @@ Private Sub EnsurePresetFiles()
     On Error GoTo 0
     If Len(Dir$(PresetDir() & "\*.ini")) > 0 Then Exit Sub
     Set ws = ThisWorkbook.Worksheets(PRESET_SHEET)
-    For c = 1 To MAX_PRESETS
+    For c = 1 To ShippedCount()
         If Len(ws.Cells(1, c).Value) > 0 Then WriteUtf8 PresetPath(ws.Cells(1, c).Value), ws.Cells(2, c).Value
     Next c
 End Sub
 
+' How many presets the add-in carries inside itself (filled columns on _Presets)
+Private Function ShippedCount() As Long
+    ShippedCount = ThisWorkbook.Worksheets(PRESET_SHEET).Cells(1, 256).End(xlToLeft).Column
+    If Len(ThisWorkbook.Worksheets(PRESET_SHEET).Cells(1, ShippedCount).Value) = 0 Then ShippedCount = 0
+End Function
+
+' Older versions called the default preset "Bruce Home" (and its input style
+' "Bruce Input"). Rename the file once so nothing is lost and Reset still works.
+Private Sub MigrateOldPresetNames()
+    Dim oldP As String, newP As String, txt As String
+    oldP = PresetPath("Bruce Home"): newP = PresetPath("Classic")
+    If Len(Dir$(oldP)) = 0 Then Exit Sub
+    If Len(Dir$(newP)) = 0 Then
+        txt = Replace(Replace(ReadUtf8(oldP), "Name=Bruce Home", "Name=Classic"), "Bruce Input", "Warm Input")
+        WriteUtf8 newP, txt
+    End If
+    Kill oldP
+    If AppSetting("General", "ActivePreset", "") = "Bruce Home" Then SetAppSetting "General", "ActivePreset", "Classic"
+End Sub
+
 ' The edition's default preset = first column of the _Presets sheet
-' (Nexcess in the Nexcess build, Bruce Home in the public build)
+' (Nexcess in the Nexcess build, Classic in the public build)
 Public Function BasePreset() As String
     BasePreset = ThisWorkbook.Worksheets(PRESET_SHEET).Cells(1, 1).Value
 End Function
@@ -878,7 +960,7 @@ End Function
 Private Function BuiltInText(ByVal presetName As String) As String
     Dim ws As Worksheet, c As Long
     Set ws = ThisWorkbook.Worksheets(PRESET_SHEET)
-    For c = 1 To MAX_PRESETS
+    For c = 1 To ShippedCount()
         If StrComp(ws.Cells(1, c).Value, presetName, vbTextCompare) = 0 Then
             BuiltInText = ws.Cells(2, c).Value
             Exit Function

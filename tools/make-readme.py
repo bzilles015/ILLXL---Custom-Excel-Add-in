@@ -1,6 +1,6 @@
 """Regenerate the README shortcut tables from the live sources.
 
-    python -I tools/make-readme.py [preset name]      (default: Bruce Home)
+    python -I tools/make-readme.py [preset name]      (default: Classic)
 
 Rewrites everything between "## Keyboard Shortcuts" ... the intro paragraph
 and the "---" before "## Build From Source" with one table per command group.
@@ -33,7 +33,7 @@ def tables(preset):
     return "\n".join(out)
 
 
-def main(preset="Bruce Home"):
+def main(preset="Classic"):
     path = ROOT / "README.md"
     raw = path.read_bytes().decode("utf-8")
     nl = "\r\n" if "\r\n" in raw else "\n"

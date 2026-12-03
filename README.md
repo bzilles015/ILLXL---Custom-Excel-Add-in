@@ -71,7 +71,7 @@ A ground-up rebuild of the March 2026 release:
 
 ![The Settings window](assets/settings.png)
 
-- **Presets** - every format cycle, color convention, input/header style and shortcut key now lives in a plain-text `.ini` file. Switch your whole setup in one step, share a preset with a colleague, or edit it in Notepad. Ships with **Bruce Home** (the original ILLXL style), **Banker** (standard IB / WSP conventions) and **Corporate** (corporate FP&A - a placeholder preset: soft-blue hardcodes and navy headers, ready for your company's own colors). Up to 3 presets; `Ctrl+Alt+Shift+S` to switch.
+- **Presets** - every format cycle, color convention, input/header style and shortcut key lives in a plain-text `.ini` file. Switch your whole setup in one click from the **Preset** dropdown on the ILLXL ribbon, share a preset with a colleague, or edit it in Notepad. Ships with **Classic** (the original ILLXL style), **Investment Banking** (standard IB / WSP conventions) and **Corporate FP&A** (soft-blue hardcodes and navy headers, ready for your company's colors). Keep up to **10** presets at once - perfect if you move between clients or firms: in Settings > Presets, **Import** adds one file and **Import Folder** adds a whole folder of them. A ready-made **[preset library](presets/library/)** (Euro, UK Pound, Japan Yen, India lakh/crore, Billions, Thousands, Private Equity, Colorblind Safe, Grayscale) is on GitHub: download the folder and point Import Folder at it.
 - **Undo restores formatting** - Ctrl+Z now brings back fills, fonts, borders, number formats and conditional formatting, and always lands on the right sheet.
 - **Safer macros** - scale / sign / x100 leave blank cells blank, Text Case never overwrites formulas, Auto-Color no longer treats table references as external links, and every shortcut is handed back to Excel when the add-in unloads.
 - **Break External Links retired** - Data > Edit Links > Break Link does it safely.
@@ -231,12 +231,12 @@ Default keys (every key can be changed in **Settings > Shortcuts**). Everything 
 Requires Windows, Excel, Python 3, and Excel's *Trust access to the VBA project object model* option (File > Options > Trust Center > Trust Center Settings > Macro Settings).
 
 ```powershell
-pwsh -File build.ps1 -Edition Public     # -> build\ILLXL.xlam (Bruce Home preset by default)
+pwsh -File build.ps1 -Edition Public     # -> build\ILLXL.xlam (Classic preset by default)
 pwsh -File install.ps1 -Edition Public   # close Excel first; installs to %APPDATA%\Microsoft\AddIns
 pwsh -File tests\run-tests.ps1            # regression tests (hidden Excel)
 pwsh -File tests\run-matrix.ps1           # every command x 10 kinds of selection + behavior checks
 pwsh -File tests\keys-live.ps1            # presses every shortcut for real (visible Excel, ~1 min)
-python -I tools\make-pdf.py "Bruce Home" docs\ILLXL_Shortcut_Reference.pdf
+python -I tools\make-pdf.py "Classic" docs\ILLXL_Shortcut_Reference.pdf
 python -I tools\make-readme.py            # README shortcut tables from the same sources
 ```
 

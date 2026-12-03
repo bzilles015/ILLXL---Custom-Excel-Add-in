@@ -228,7 +228,7 @@ try {
 
     # Direct input styles by name: the preset's fill when it has that style,
     # otherwise nothing changes (just a beep)
-    $named = [ordered]@{ ApplyInputNexcess = 'Nexcess'; ApplyInputBruce = 'Bruce Input'; ApplyInputBanker = 'Banker Input'
+    $named = [ordered]@{ ApplyInputNexcess = 'Nexcess'; ApplyInputWarm = 'Warm Input'; ApplyInputBanker = 'Banker Input'
                          ApplyInputGray = 'Gray'; ApplyInputPeach = 'FMWC Peach'; ApplyInputOverride = 'Override' }
     $styles = Get-List $P InputStyles
     $row = 26

@@ -248,7 +248,7 @@ End Sub
 '     STEP  STYLE          FILL     FONT        TYPICAL USE
 '     ----  -------------  -------  ----------  -------------------------------
 '     1     Nexcess        #FFFFCC  Soft Blue   Nexcess primary assumption
-'     2     Bruce Input    #FFF2CC  Blue        Signature warm yellow hardcode
+'     2     Warm Input    #FFF2CC  Blue        Signature warm yellow hardcode
 '     3     Banker Input   #FFFFCC  Blue        Standard banker hardcode style
 '     4     Gray           #D9D9D9  Blue        Linked / locked / non-editable
 '     5     FMWC Peach     #FFCC99  Teal        Flagged / exception inputs
@@ -277,7 +277,7 @@ End Sub
 ' preset has no style with that name, Excel just beeps. Undoable via Ctrl+Z.
 '
 '   ApplyInputNexcess   "Nexcess"       primary hardcoded drivers (Nexcess models)
-'   ApplyInputBruce     "Bruce Input"   hardcodes in personal / non-Nexcess models
+'   ApplyInputWarm     "Warm Input"   hardcodes in personal / non-Nexcess models
 '   ApplyInputBanker    "Banker Input"  classic IB / WSP / Macabacus hardcode
 '   ApplyInputGray      "Gray"          linked / locked - "do not edit"
 '   ApplyInputPeach     "FMWC Peach"    temporary overrides, outliers, follow-ups
@@ -286,8 +286,8 @@ End Sub
 Sub ApplyInputNexcess()
     ApplyInputNamed "Nexcess"
 End Sub
-Sub ApplyInputBruce()
-    ApplyInputNamed "Bruce Input"
+Sub ApplyInputWarm()
+    ApplyInputNamed "Warm Input"
 End Sub
 Sub ApplyInputBanker()
     ApplyInputNamed "Banker Input"

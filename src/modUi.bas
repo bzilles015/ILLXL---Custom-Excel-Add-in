@@ -113,7 +113,7 @@ Public Sub RunCmd(ByVal cmd As String)
         Case "ClearZeroCheckCF":              ClearZeroCheckCF
         Case "CycleTabColor":                 CycleTabColor
         Case "ApplyInputNexcess":             ApplyInputNexcess
-        Case "ApplyInputBruce":               ApplyInputBruce
+        Case "ApplyInputWarm":               ApplyInputWarm
         Case "ApplyInputBanker":              ApplyInputBanker
         Case "ApplyInputGray":                ApplyInputGray
         Case "ApplyInputPeach":               ApplyInputPeach
@@ -295,6 +295,19 @@ End Function
 '------------------------------------------------------------------------------
 Public Function UiOpenFile(ByVal filter As String, ByVal title As String) As Variant
     If TestMode Then UiOpenFile = NextAnswer(False) Else UiOpenFile = Application.GetOpenFilename(filter, , title)
+End Function
+
+' Folder picker; False when canceled (tests: the queued answer)
+Public Function UiPickFolder(ByVal title As String) As Variant
+    If TestMode Then
+        UiPickFolder = NextAnswer(False)
+    Else
+        UiPickFolder = False
+        With Application.FileDialog(4)              ' 4 = msoFileDialogFolderPicker
+            .Title = title
+            If .Show = -1 Then UiPickFolder = .SelectedItems(1)
+        End With
+    End If
 End Function
 
 Public Function UiSaveFile(ByVal initial As String, ByVal filter As String, ByVal title As String) As Variant
