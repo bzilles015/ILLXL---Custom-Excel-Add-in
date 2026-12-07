@@ -226,20 +226,6 @@ try {
     Cmd 'CycleTabColor'; Cmd 'CycleTabColor'
     Check "Tab color step 2 = preset tab color 2" ($ws.Tab.Color -eq (ConvertTo-XlColor (Get-Field (Get-List $P TabColors)[1] 1))) $ws.Tab.Color
 
-    # Direct input styles by name: the preset's fill when it has that style,
-    # otherwise nothing changes (just a beep)
-    $named = [ordered]@{ ApplyInputNexcess = 'Nexcess'; ApplyInputWarm = 'Warm Input'; ApplyInputBanker = 'Banker Input'
-                         ApplyInputGray = 'Gray'; ApplyInputPeach = 'FMWC Peach'; ApplyInputOverride = 'Override' }
-    $styles = Get-List $P InputStyles
-    $row = 26
-    foreach ($k in $named.Keys) {
-        $st = $styles | Where-Object { (Get-Field $_ 0) -eq $named[$k] }
-        Sel $ws "A$row"; Cmd $k
-        if ($st) { Check "$k -> '$($named[$k])' fill" ($ws.Range("A$row").Interior.Color -eq (ConvertTo-XlColor (Get-Field $st 1))) $ws.Range("A$row").Interior.Color }
-        else     { Check "$k -> not in $Def, cell untouched" ($ws.Range("A$row").Interior.ColorIndex -eq $NONE) $ws.Range("A$row").Interior.ColorIndex }
-        $row++
-    }
-
     # Clean up styles: unused custom style goes, used one stays
     [void]$wb.Styles.Add('ILLXL Junk'); [void]$wb.Styles.Add('ILLXL Used'); $ws.Range("A40").Style = 'ILLXL Used'
     [void]$xl.Run($tag + 'UiTestMode', $true)                 # fresh answer queue

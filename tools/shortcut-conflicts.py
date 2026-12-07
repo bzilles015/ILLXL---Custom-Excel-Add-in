@@ -2,7 +2,7 @@
 
     python -I tools/shortcut-conflicts.py > docs/shortcut-conflicts.md
 
-Keys come from presets/*.ini. Built-in shortcuts are Microsoft's published list,
+Keys come from the catalog defaults (src/modBindings.bas) and presets/*.ini. Built-in shortcuts are Microsoft's published list,
 "Keyboard shortcuts in Excel" (Windows), fetched 2026-11-30:
 https://support.microsoft.com/en-us/office/keyboard-shortcuts-in-excel-1798d9d5-842a-42b8-9c99-9b7213f0040f
 Only keys ILLXL uses were looked up. Every Ctrl+Alt+Shift+<key> ILLXL uses is
@@ -45,7 +45,7 @@ def main():
     uses = {}                                          # key -> {preset: label}
     for p in presets:
         ini = makepdf.read_ini(p)
-        for macro, key in ini.get("Keys", {}).items():
+        for macro, key in makepdf.preset_keys(ini).items():
             if key:
                 uses.setdefault(key, {})[p] = labels.get(macro, macro)
         for key in ini.get("General", {}).get("DisabledKeys", "").split(","):

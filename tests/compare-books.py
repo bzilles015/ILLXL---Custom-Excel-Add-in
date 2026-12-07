@@ -7,6 +7,7 @@ font (bold, italic, color, name, size), fill, the four borders and horizontal
 alignment / indent. Prints a one-line verdict, then up to 50 differences.
 Exit code 0 = identical, 1 = differences.
 """
+import re
 import sys
 
 import openpyxl
@@ -18,10 +19,19 @@ def color(c):
     return (c.type, c.rgb if c.type == "rgb" else c.theme if c.type == "theme" else c.indexed, c.tint)
 
 
+# Reports stamp the time they were built ("built by ILLXL 12/7/2026 9:02"); the two
+# builds run minutes apart, so the time is masked - everything else must match.
+STAMP = re.compile(r"built by ILLXL \d{1,2}/\d{1,2}/\d{4} \d{1,2}:\d{2}")
+
+
+def value(c):
+    return STAMP.sub("built by ILLXL <time>", c.value) if isinstance(c.value, str) else c.value
+
+
 def cell_key(c):
     f, b, a = c.font, c.border, c.alignment
     return {
-        "value": c.value,
+        "value": value(c),
         "format": c.number_format,
         "font": (f.b, f.i, color(f.color), f.name, f.sz),
         "fill": (c.fill.fill_type, color(c.fill.fgColor)),

@@ -269,55 +269,6 @@ Sub CycleInputStyle()
 End Sub
 
 '==============================================================================
-' INDIVIDUAL INPUT STYLE HELPERS
-'==============================================================================
-' Apply one input style directly, without cycling - for ribbon buttons, the
-' Quick Access Toolbar, or other macros. Each looks its style up BY NAME in
-' the active preset, so it keeps working if you reorder the cycle. If the
-' preset has no style with that name, Excel just beeps. Undoable via Ctrl+Z.
-'
-'   ApplyInputCompany   "Company"       primary hardcoded drivers (Company models)
-'   ApplyInputWarm     "Warm Input"   hardcodes in personal / non-Company models
-'   ApplyInputBanker    "Banker Input"  classic IB / WSP / Macabacus hardcode
-'   ApplyInputGray      "Gray"          linked / locked - "do not edit"
-'   ApplyInputPeach     "FMWC Peach"    temporary overrides, outliers, follow-ups
-'   ApplyInputOverride  "Override"      formula deliberately replaced by a value
-'==============================================================================
-Sub ApplyInputNexcess()
-    ApplyInputNamed "Nexcess"
-End Sub
-Sub ApplyInputWarm()
-    ApplyInputNamed "Warm Input"
-End Sub
-Sub ApplyInputBanker()
-    ApplyInputNamed "Banker Input"
-End Sub
-Sub ApplyInputGray()
-    ApplyInputNamed "Gray"
-End Sub
-Sub ApplyInputPeach()
-    ApplyInputNamed "FMWC Peach"
-End Sub
-Sub ApplyInputOverride()
-    ApplyInputNamed "Override"
-End Sub
-
-Private Sub ApplyInputNamed(ByVal styleName As String)
-    Dim i As Long
-    If TypeName(Selection) <> "Range" Then Exit Sub
-    BeginMacroWithUndo
-    For i = 0 To UBound(cfgInputStyles)
-        If StrComp(cfgInputStyles(i).Name, styleName, vbTextCompare) = 0 Then
-            ApplyInputStyle Selection, cfgInputStyles(i)
-            LogAction "Input " & styleName, Selection.Address(False, False)
-            RegisterUndo "Input " & styleName
-            Exit Sub
-        End If
-    Next i
-    Beep                                            ' not in this preset
-End Sub
-
-'==============================================================================
 ' CORE STYLING ENGINES  (Private)
 '==============================================================================
 ' ApplyInputStyle  - fill + font color + hairline dotted border on all six

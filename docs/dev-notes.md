@@ -32,6 +32,25 @@ README's *Build From Source* section and the header of `tools/ship.ps1`.
   fires (400 s run-tests, 900 s run-matrix). Run `tools/stop-test-excel.ps1` instead of waiting.
 - One matrix run once crashed Excel at MakeRefsAbsolute on a mixed block; two reruns were clean.
 
+## Adding a command
+
+1. Write the macro in the right `src/mod*.bas`.
+2. Add one line to the catalog in `modBindings.LoadCatalog`:
+   `Cmd "Macro", "Group", "Label", "Description", "Ctrl+Alt+X"` (key optional).
+   Something only ILLXL itself runs through RunCmd gets `HiddenCmd "Macro"` instead.
+3. Add its control to `src/ribbon.xml` (`tag="Macro"`).
+
+That's all. The build generates RunCmd's dispatch list (`modDispatch`, never in `src/`) from the
+catalog and fails if the ribbon and catalog disagree. Settings, Command Search, the README, the
+PDF and run-matrix all read the catalog. Presets don't list keys: a preset's `[Keys]` only
+overrides the catalog default (blank = no shortcut).
+
+- Dispatch calls each macro directly, never through `Application.Run`. An error raised inside a
+  macro started with `Application.Run` skips the caller's handler, so the VBA Debug dialog
+  would replace RunCmd's friendly message (tested 12-07).
+- `tools/catalog.py` is the only reader of the catalog. It rejects a `Cmd` line it can't read
+  rather than skipping it; keep each line in the shape above.
+
 ## Source files
 
 - `src/` is the source of truth (UTF-8). build.ps1 converts it to Windows-1252 + CRLF for the VBA editor.

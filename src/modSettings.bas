@@ -103,7 +103,8 @@ Private QuietLoad    As Boolean         ' tests: no message boxes
 
 '------------------------------------------------------------------------------
 ' P01 - LoadSettings
-'     First shipped preset (the default), then the active preset on top of it.
+'     First shipped preset (the default) with the catalog's default keys
+'     filled in (BaseData), then the active preset on top of it.
 '     List sections (1=, 2=, ...) replace the whole list; other sections
 '     replace key by key, so new ILLXL settings always get a default.
 '------------------------------------------------------------------------------
@@ -113,8 +114,8 @@ Public Sub LoadSettings()
     EnsurePresetFiles
     MigrateOldPresetNames
 
-    Set BaseIni = ParseIni(BuiltInText(BasePreset()))
-    Set Ini = ParseIni(BuiltInText(BasePreset()))
+    Set BaseIni = BaseData()
+    Set Ini = BaseData()
 
     ActivePreset = ReadActivePreset()
     path = PresetPath(ActivePreset)
@@ -393,7 +394,7 @@ End Sub
 '       from the default preset), detached from the live settings.
 Public Function EditLoad(ByVal presetName As String) As Object
     Dim data As Object
-    Set data = ParseIni(BuiltInText(BasePreset()))
+    Set data = BaseData()
     If Len(Dir$(PresetPath(presetName))) > 0 Then OverlayIni data, ParseIni(ReadUtf8(PresetPath(presetName)))
     IniSet data, "Info", "Name", presetName
     Set EditLoad = data
@@ -502,7 +503,7 @@ Public Sub SetSectionList(ByVal data As Object, ByVal sec As String, ByVal items
 End Sub
 
 Public Function ShippedKey(ByVal macro As String) As String
-    ShippedKey = IniValue(ParseIni(BuiltInText(BasePreset())), "Keys", macro, "")
+    ShippedKey = DefaultKey(macro)               ' the catalog's default (modBindings)
 End Function
 
 Public Function IsValidFormat(ByVal fmt As String) As Boolean
@@ -957,6 +958,19 @@ Public Function BasePreset() As String
 End Function
 
 ' Shipped preset text from the _Presets sheet (row 1 = name, row 2 = file text)
+' The base every preset is laid over: the first shipped preset, plus the
+' catalog's default key (modBindings) for every command the preset leaves out.
+' Shipped presets carry no [Keys] - a preset's [Keys] only override defaults.
+Private Function BaseData() As Object
+    Dim data As Object, m As Variant
+    Set data = ParseIni(BuiltInText(BasePreset()))
+    If Not data.Exists("Keys") Then Set data("Keys") = NewDict()
+    For Each m In DefaultKeyNames()
+        If Not data("Keys").Exists(m) Then data("Keys")(m) = DefaultKey(m)
+    Next m
+    Set BaseData = data
+End Function
+
 Private Function BuiltInText(ByVal presetName As String) As String
     Dim ws As Worksheet, c As Long
     Set ws = ThisWorkbook.Worksheets(PRESET_SHEET)

@@ -60,105 +60,13 @@ Public Sub RunCmd(ByVal cmd As String)
     UseDepth = UseDepth + 1
     LastErr = ""
     LastCmd = cmd                                    ' tests check a key press reached the right command
-    Select Case cmd
-        '---- Core / Settings
-        Case "ShowSettings":                  ShowSettings
-        Case "ShowCommandPalette":            ShowCommandPalette
-        Case "TogglePerformanceMode":         TogglePerformanceMode
-        Case "PerfSave":                      PerfSave           ' Ctrl+S / Shift+F12 while Performance Mode is on
-        Case "PerfSaveAs":                    PerfSaveAs         ' F12 while Performance Mode is on
-        Case "MakeRefsAbsolute":              MakeRefsAbsolute
-        Case "MakeRefsRelative":              MakeRefsRelative
-        Case "GoToNextBlank":                 GoToNextBlank
-        Case "GoToNextError":                 GoToNextError
-        Case "ToggleErrorChecking":           ToggleErrorChecking
-        Case "RemoveUnusedStyles":            RemoveUnusedStyles
-        '---- Formats
-        Case "CycleNumberFormat":             CycleNumberFormat
-        Case "CycleDateFormat":               CycleDateFormat
-        Case "CycleCurrencyFormat":           CycleCurrencyFormat
-        Case "CyclePercentFormat":            CyclePercentFormat
-        Case "CycleOtherNumbers":             CycleOtherNumbers
-        Case "IncreaseDecimal":               IncreaseDecimal
-        Case "DecreaseDecimal":               DecreaseDecimal
-        Case "ScaleUp":                       ScaleUp
-        Case "ScaleDown":                     ScaleDown
-        Case "ToggleSign":                    ToggleSign
-        Case "DivideByHundred":               DivideByHundred
-        Case "MultiplyByHundred":             MultiplyByHundred
-        '---- Formulas
-        Case "InsertCAGR":                    InsertCAGR
-        Case "InsertPercentChange":           InsertPercentChange
-        Case "EqualsLeft":                    EqualsLeft
-        Case "ApplyGrowthRate":               ApplyGrowthRate
-        Case "InsertQuickSum":                InsertQuickSum
-        Case "InsertQuickAverage":            InsertQuickAverage
-        '---- Styles
-        Case "AutoColorSelection":            AutoColorSelection
-        Case "CycleFont":                     CycleFont
-        Case "CycleFill":                     CycleFill
-        Case "CycleTextCase":                 CycleTextCase
-        Case "CycleFontColor":                CycleFontColor
-        Case "IncreaseFontSize":              IncreaseFontSize
-        Case "DecreaseFontSize":              DecreaseFontSize
-        Case "IndentIn":                      IndentIn
-        Case "IndentOut":                     IndentOut
-        Case "CenterAcrossSelection":         CenterAcrossSelection
-        Case "InsertStaticNow":               InsertStaticNow
-        Case "CycleInputStyle":               CycleInputStyle
-        Case "CycleHeaderStyle":              CycleHeaderStyle
-        Case "InsertHeadersFromPrompt":       InsertHeadersFromPrompt
-        Case "InsertVarianceHeaders":         InsertVarianceHeaders
-        Case "ApplyZeroCheckCF":              ApplyZeroCheckCF
-        Case "ClearZeroCheckCF":              ClearZeroCheckCF
-        Case "CycleTabColor":                 CycleTabColor
-        Case "ApplyInputNexcess":             ApplyInputNexcess
-        Case "ApplyInputWarm":               ApplyInputWarm
-        Case "ApplyInputBanker":              ApplyInputBanker
-        Case "ApplyInputGray":                ApplyInputGray
-        Case "ApplyInputPeach":               ApplyInputPeach
-        Case "ApplyInputOverride":            ApplyInputOverride
-        '---- Borders
-        Case "BorderTop":                     BorderTop
-        Case "BorderBottom":                  BorderBottom
-        Case "BorderLeft":                    BorderLeft
-        Case "BorderRight":                   BorderRight
-        Case "BordersOutlineInside":          BordersOutlineInside
-        Case "ApplySumBar":                   ApplySumBar
-        Case "ApplyDoubleSumBar":             ApplyDoubleSumBar
-        '---- Unit tags
-        Case "CycleUnitTag_Value_Uniform":    CycleUnitTag_Value_Uniform
-        Case "CycleUnitTag_Duration_Uniform": CycleUnitTag_Duration_Uniform
-        Case "CycleUnitTag_Rate_Uniform":     CycleUnitTag_Rate_Uniform
-        Case "RemoveUnitTag":                 RemoveUnitTag
-        '---- Model tools
-        Case "AuditHardcodes":                AuditHardcodes
-        Case "AuditInconsistent":             AuditInconsistent
-        Case "AuditExternalLinks":            AuditExternalLinks
-        Case "FindMergedCells":               FindMergedCells
-        Case "FixMergedCells":                FixMergedCells
-        Case "CleanUpNames":                  CleanUpNames
-        Case "TracePrecedents":               TracePrecedents
-        Case "TraceDependents":               TraceDependents
-        Case "DistinctFormulas":              DistinctFormulas
-        Case "PrepareToShare":                PrepareToShare
-        Case "UnhideAll":                     UnhideAll
-        Case "ToggleGridlinesAll":            ToggleGridlinesAll
-        Case "CopyCellAddress":               CopyCellAddress
-        Case "SendReady":                     SendReady
-        Case "ToggleIfError":                 ToggleIfError
-        Case "ToggleRound":                   ToggleRound
-        Case "BuildSheetIndex":               BuildSheetIndex
-        Case "CheckForUpdates":               CheckForUpdates
-        '---- Undo (Ctrl+Z after an ILLXL command)
-        Case "UndoLastAction":                UndoLastAction
-        Case Else
-            If cmd Like "pick:*:*" Then                 ' ribbon gallery: "pick:galNum:2"
-                GalleryPick Split(cmd, ":")(1), CLng(Split(cmd, ":")(2))
-            Else
-                Err.Raise vbObjectError + 513, , "'" & cmd & "' is not an ILLXL command."
-            End If
-    End Select
+    If Not DispatchCmd(cmd) Then                     ' modDispatch: generated by the build from the catalog
+        If cmd Like "pick:*:*" Then                 ' ribbon gallery: "pick:galNum:2"
+            GalleryPick Split(cmd, ":")(1), CLng(Split(cmd, ":")(2))
+        Else
+            Err.Raise vbObjectError + 513, , "'" & cmd & "' is not an ILLXL command."
+        End If
+    End If
     UseDepth = UseDepth - 1
     UsageWrite cmd, cells, t0, via, ""
     Exit Sub

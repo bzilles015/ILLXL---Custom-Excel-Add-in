@@ -40,6 +40,13 @@ for pat in ('*.bas', '*.cls'):
         (dst / f.name).write_bytes(t.encode('cp1252'))
 "@ "$PSScriptRoot\src" $tmp $Version
 
+# RunCmd's dispatch list (modDispatch) is generated from the command catalog in
+# modBindings - never edited by hand - and the ribbon is checked against it.
+python -I "$PSScriptRoot\tools\catalog.py" dispatch "$tmp\modDispatch.bas"
+if ($LASTEXITCODE -ne 0) { throw "couldn't read the command catalog in src\modBindings.bas" }
+python -I "$PSScriptRoot\tools\catalog.py" check-ribbon "$PSScriptRoot\src\ribbon.xml"
+if ($LASTEXITCODE -ne 0) { throw "src\ribbon.xml doesn't match the command catalog" }
+
 $xl = New-Object -ComObject Excel.Application
 Add-Type -Namespace B -Name U -MemberDefinition '[DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(System.IntPtr h, out uint p);'
 $xlPid = 0; [void][B.U]::GetWindowThreadProcessId([IntPtr]$xl.Hwnd, [ref]$xlPid)

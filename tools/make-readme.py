@@ -18,7 +18,7 @@ spec.loader.exec_module(makepdf)
 
 
 def tables(preset):
-    keys = makepdf.read_ini(preset).get("Keys", {})
+    keys = makepdf.preset_keys(makepdf.read_ini(preset))
     cmds = makepdf.catalog()
     out = []
     for g, (title, blurb) in makepdf.GROUP_TITLES.items():

@@ -296,9 +296,13 @@ try {
     $b3 = $s1.Range("U5").Borders(9).Weight
     Check "Border cycle: thin > none > medium" (($b1 -eq 2) -and ($b2 -eq -4142) -and ($b3 -eq -4138)) "$b1 / $b2 / $b3"
     Check "Status: border step named"         ([string]$xl.StatusBar -like "ILLXL  * border  3/*medium") ([string]$xl.StatusBar)
-    $gray = (Get-List $P InputStyles) | Where-Object { (Get-Field $_ 0) -eq 'Gray' }
-    Sel $s1 "U7"; Run "ApplyInputGray"
-    Check "ApplyInputGray by name" ($s1.Range("U7").Interior.Color -eq (Hex (Get-Field $gray 1))) $s1.Range("U7").Interior.Color
+
+    # --- Command catalog: one list ----------------------------------------------
+    Check "Catalog: dispatch list = catalog"   ((RunV "DispatchCount") -eq (RunV "CatalogCount")) "dispatch $(RunV 'DispatchCount') vs catalog $(RunV 'CatalogCount')"
+    Check "Catalog: unknown name not dispatched" (-not [bool]$xl.Run($tag + 'DispatchCmd', 'NoSuchCommand')) ''
+    $defaults = python -I "$PSScriptRoot\..\tools\catalog.py" keys | ConvertFrom-Json
+    $bad = @($defaults.PSObject.Properties | Where-Object { (RunV "DefaultKey" $_.Name) -ne $_.Value } | ForEach-Object Name)
+    Check "Catalog: VBA default keys = build's reading ($(@($defaults.PSObject.Properties).Count))" ($bad.Count -eq 0) ($bad -join ', ')
 
     # --- Ribbon galleries (the logic behind each dropdown) ----------------------
     $nums = Get-List $P NumberFormats

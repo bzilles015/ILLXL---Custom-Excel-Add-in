@@ -4,12 +4,12 @@
 
 Commands, groups and descriptions come from the catalog in src/modBindings.bas
 (the same text the ribbon tooltips show). Keys, colors and styles come from
-presets/<preset>.ini. So the PDF can never drift from the add-in again.
+presets/<preset>.ini (keys: the catalog defaults, then the preset). So the PDF can never drift from the add-in again.
 The page is HTML printed to PDF by Microsoft Edge (built into Windows).
 """
 import base64
+import importlib.util
 import html
-import re
 import subprocess
 import sys
 import tempfile
@@ -28,12 +28,20 @@ GROUP_TITLES = {
 }
 
 
+# The command catalog (src/modBindings.bas) is read by tools/catalog.py - the same
+# reader the build uses - so the docs and the add-in can't disagree.
+_spec = importlib.util.spec_from_file_location("catalog", ROOT / "tools" / "catalog.py")
+_catalog = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_catalog)
+
+
 def catalog():
-    src = (ROOT / "src" / "modBindings.bas").read_text(encoding="utf-8")
-    out = []
-    for m in re.finditer(r'Cmd "(\w+)", "([^"]+)", "([^"]+)", _\s*"((?:[^"]|"")*)"', src):
-        out.append(dict(macro=m[1], group=m[2], label=m[3], desc=m[4].replace('""', '"')))
-    return out
+    return _catalog.commands()
+
+
+def preset_keys(ini):
+    """The preset's keys laid over the catalog's default keys."""
+    return _catalog.preset_keys(ini)
 
 
 def read_ini(name):
@@ -95,7 +103,7 @@ def read_ini_path(path):
 
 def build_html(preset):
     ini = read_ini(preset)
-    keys = ini.get("Keys", {})
+    keys = preset_keys(ini)
     logo = base64.b64encode((ROOT / "assets" / "logo-256.png").read_bytes()).decode()
     cmds = catalog()
     groups = {}

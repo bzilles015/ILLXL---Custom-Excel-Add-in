@@ -1,8 +1,9 @@
 # Expected values for the tests, read straight from presets\*.ini in the repo -
 # never from the add-in under test. Dot-source it:  . "$PSScriptRoot\preset-oracle.ps1"
 #
-# Mirrors the documented loading rules (modSettings LoadSettings):
-#   the default preset (_Presets column 1) is the base; the active preset is laid
+# Mirrors the documented loading rules (modSettings LoadSettings / BaseData):
+#   the default preset (_Presets column 1), with the catalog's default keys under
+#   its [Keys], is the base; the active preset is laid
 #   over it - list sections (1=, 2=, ...) replace the whole list, other sections
 #   replace key by key.
 
@@ -23,8 +24,24 @@ function Read-PresetIni([string]$Name) {
     $ini
 }
 
+# Default keys from the command catalog in src\modBindings.bas (read by tools\catalog.py,
+# the same reader the build uses) - the bottom layer under every preset's [Keys]
+function Get-DefaultKeys {
+    if (-not $script:DefaultKeys) {
+        $json = python -I (Join-Path $PSScriptRoot "..\tools\catalog.py") keys
+        if ($LASTEXITCODE -ne 0) { throw "tools\catalog.py keys failed" }
+        $script:DefaultKeys = [ordered]@{}
+        foreach ($p in ($json | ConvertFrom-Json).PSObject.Properties) { $script:DefaultKeys[$p.Name] = $p.Value }
+    }
+    $script:DefaultKeys
+}
+
 function Get-Preset([string]$Name, [string]$Default) {
     $base = Read-PresetIni $Default
+    $keys = [ordered]@{}
+    foreach ($k in (Get-DefaultKeys).GetEnumerator()) { $keys[$k.Key] = $k.Value }
+    if ($base.Contains('Keys')) { foreach ($k in $base['Keys'].GetEnumerator()) { $keys[$k.Key] = $k.Value } }
+    $base['Keys'] = $keys
     if ($Name -eq $Default) { return $base }
     foreach ($sec in (Read-PresetIni $Name).GetEnumerator()) {
         $isList = $sec.Value.Count -gt 0 -and (@($sec.Value.Keys)[0] -match '^\d+$')
