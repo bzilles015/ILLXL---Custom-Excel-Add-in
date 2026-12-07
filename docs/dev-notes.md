@@ -5,11 +5,15 @@ README's *Build From Source* section and the header of `tools/ship.ps1`.
 
 ## Build and ship
 
+- Where the add-in lives: `build\` = the latest build (both editions), `%APPDATA%\Microsoft\AddIns` =
+  what Excel runs, GitHub releases = what people download. The repo keeps no `.xlam` of its own
+  (`/*.xlam` is ignored); releases upload `build\ILLXL.xlam` directly.
 - Ship with `tools/ship.ps1`, never by hand. It rebuilds from the current source before it installs or
   releases. Installing a hand-copied build once shipped a stale add-in.
 - `git push` runs `tools/hooks/pre-push` (wired with `git config core.hooksPath tools/hooks`; set it
-  again after a fresh clone). It runs the spelling check, builds and tests the Nexcess add-in, then
-  installs it on this PC and copies it to the shared folders (`tools/publish-copies.ps1`, targets in the
+  again after a fresh clone). It runs the spelling check, builds and tests both add-ins (skipped when
+  that source was already tested), then installs the Nexcess one on this PC and copies both to the
+  shared folders (`tools/publish-copies.ps1`, targets in the
   gitignored `tools/publish-targets.local.ps1`). Failed checks block the push; the copies never do.
 - The installed add-in lives in `%APPDATA%\Microsoft\AddIns`, so Excel never locks `build\`. Installing
   needs Excel closed: Excel rewrites its add-in list when it exits.

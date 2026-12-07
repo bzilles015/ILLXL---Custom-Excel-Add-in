@@ -103,8 +103,8 @@ if ($Push) {
 if ($Release) {
     $ver = [regex]::Match((Get-Content build.ps1 -Raw), "\`$Version = '([\d.]+)'").Groups[1].Value
     Step "GitHub release v$ver"
-    Copy-Item "build\ILLXL.xlam" "ILLXL.xlam" -Force                # root copy = what the README links
-    gh release create "v$ver" ILLXL.xlam ILLXL_Shortcut_Reference.pdf --title "ILLXL v$ver" --notes-file $Notes --target main
+    # the asset is uploaded straight from build\ (named ILLXL.xlam); the repo keeps no .xlam copy
+    gh release create "v$ver" "build\ILLXL.xlam" ILLXL_Shortcut_Reference.pdf --title "ILLXL v$ver" --notes-file $Notes --target main
     if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
 }
 "`nship: done"

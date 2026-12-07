@@ -3,8 +3,10 @@
 #
 #   This PC               ->  installs build\ILLXL - Nexcess.xlam (skipped while Excel is open)
 #   Company Google Drive  ->  ...BrucexcelILLXL : Nexcess add-in + its shortcut PDF
-#   Personal OneDrive     ->  the whole project (tracked files) + both add-ins + both PDFs
+#   Personal OneDrive     ->  the whole project (tracked files) + both add-ins from build\ + both PDFs
 #                             (anything else already in that folder is left alone)
+# The add-ins always come from build\ - the repo keeps no .xlam of its own. The pre-push hook
+# builds and tests both editions first, so build\ is current.
 # A folder that isn't reachable (drive not mounted) is skipped with a warning;
 # it never blocks the push.
 $ErrorActionPreference = 'Stop'
@@ -46,6 +48,8 @@ if ($onedrive -and (Test-Path $onedrive)) {
         $n += Put (Join-Path $repo $f) (Join-Path $onedrive ($f -replace '/', '\'))
     }
     $n += Put $nexBuild (Join-Path $onedrive 'ILLXL - Nexcess.xlam')
+    $pubBuild = Join-Path $repo 'build\ILLXL.xlam'
+    if (Test-Path $pubBuild) { $n += Put $pubBuild (Join-Path $onedrive 'ILLXL.xlam') }
     $n += Put (Join-Path $repo 'ILLXL_Shortcut_Reference_Nexcess.pdf') (Join-Path $onedrive 'ILLXL_Shortcut_Reference_Nexcess.pdf')
     "ILLXL copies: OneDrive - $n file(s) updated"
 } else { "ILLXL copies: WARNING OneDrive folder not reachable, skipped ($onedrive)" }

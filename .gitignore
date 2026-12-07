@@ -5,7 +5,8 @@ ILLXL_Handoff*.md
 *.xlsx
 *.thmx
 *.exportedUI
-ILLXL - Nexcess.xlam
+# No add-in copies in the repo: builds live in build\, releases on GitHub
+/*.xlam
 ILLXL_Shortcut_Reference_Nexcess.pdf
 
 # ---- Build output (rebuild with build.ps1) ---------------------------------
