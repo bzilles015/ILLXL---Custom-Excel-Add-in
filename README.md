@@ -26,6 +26,20 @@ Tired of paying $125–360/year for WST Macros or Macabacus? ILLXL is a free, op
 | **modTrace** | Trace Precedents / Dependents - a list of a cell's inputs or users with values and formulas; the window is frmTrace |
 | **modSheets** | Unhide All, gridlines on all sheets, copy a cell's full address |
 
+### What's New in v2.6
+
+A maintenance release: commands and shortcuts work as they did in v2.5.
+
+- **One command list** - the ribbon, Settings, Command Search and default shortcuts now all come from the same list in the code.
+- **Shorter preset files** - a preset only needs a `[Keys]` section for the shortcuts it changes. Presets you already have work as before.
+- **Removed** six input-style macros that weren't on the ribbon or in Command Search. If you added one to the Quick Access Toolbar, use the Input Style gallery instead.
+
+### What's New in v2.5
+
+- **Up to 10 presets** (was 3), and **Import Folder** (Settings > Presets) adds every `.ini` in a folder in one click.
+- **[Preset library](presets/library/)** - Euro, UK Pound, Japan Yen, India (lakh/crore), Billions, Thousands, Private Equity, Colorblind Safe and Grayscale.
+- **Generic preset names** - Classic (was Bruce Home), Investment Banking (was Banker) and Corporate FP&A.
+
 ### What's New in v2.4
 
 - **Trace Precedents / Dependents** (`Ctrl+Alt+[` / `Ctrl+Alt+]`, or Model Tools on the ribbon) - a list of every cell that feeds the active cell (or uses it), with each one's value and formula. No arrows across the sheet. Up / Down moves through the list and the sheet jumps to each cell so you see it in place; **Enter** stays there (F5 + Enter goes back), **Esc** puts everything back as it was, **Right** traces into the selected cell, **Left** backs out one level, **Tab** flips precedents / dependents, and typing filters the list. It follows named ranges, tables (including this-row references), other sheets and other open workbooks, and reads values from closed ones. On a very large workbook it stops searching other sheets for dependents after a few seconds and tells you the list may be incomplete.
