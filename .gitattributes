@@ -1,0 +1,13 @@
+# Text files are stored normalized and checked out with CRLF (Windows / the VBA editor).
+# A tool that writes LF then shows only its real changes in git diff, not every line.
+* text=auto eol=crlf
+
+# Hooks run under sh: keep LF
+tools/hooks/* text eol=lf
+
+*.xlam binary
+*.xlsx binary
+*.xlsm binary
+*.png  binary
+*.pdf  binary
+*.zip  binary
