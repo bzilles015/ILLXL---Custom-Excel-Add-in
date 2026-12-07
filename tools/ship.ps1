@@ -20,7 +20,8 @@
 #   3. build each edition into build\ - skipped when build\.tested-<edition> shows this exact
 #      source already built and passed (so -Install then -Push builds once, not twice)
 #   4. tests\run-tests.ps1 on each build (+ run-matrix with -Matrix)
-#   5. install / publish / push / release, as asked
+#   5. copy each tested build to the repo folder (C:\Claude\ILLXL\<name>.xlam, not in git)
+#   6. install / publish / push / release, as asked
 param(
     [ValidateSet('Nexcess', 'Public', 'Both')] [string]$Edition = 'Nexcess',
     [switch]$Install, [switch]$Push, [switch]$Publish, [switch]$Release,
@@ -82,6 +83,15 @@ foreach ($e in $editions) {
         if ($sum -notmatch ' 0 failed') { & "$PSScriptRoot\stop-test-excel.ps1"; throw "$e matrix failed" }
     }
     Set-Content $marker $fp -NoNewline
+}
+
+# Convenience copies in the repo folder (C:\Claude\ILLXL\<name>.xlam), where Bruce is used to
+# finding the add-in. Only a build that passed the tests gets here. Ignored by git (/*.xlam).
+foreach ($e in $editions) {
+    $out = Join-Path $repo "build\$($files[$e])"; $copy = Join-Path $repo $files[$e]
+    if (-not (Test-Path $copy) -or (Get-FileHash $out).Hash -ne (Get-FileHash $copy).Hash) {
+        Copy-Item $out $copy -Force; "copy: $($files[$e]) in the repo folder updated"
+    }
 }
 
 if ($Install) {
