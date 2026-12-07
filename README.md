@@ -231,6 +231,13 @@ Default keys (every key can be changed in **Settings > Shortcuts**). Everything 
 Requires Windows, Excel, Python 3, and Excel's *Trust access to the VBA project object model* option (File > Options > Trust Center > Trust Center Settings > Macro Settings).
 
 ```powershell
+pwsh -File tools\ship.ps1 -Edition Public -Install   # build + test + install in one step (close Excel first)
+git config core.hooksPath tools/hooks                # once per clone: every push builds and tests first
+```
+
+Or step by step:
+
+```powershell
 pwsh -File build.ps1 -Edition Public     # -> build\ILLXL.xlam (Classic preset by default)
 pwsh -File install.ps1 -Edition Public   # close Excel first; installs to %APPDATA%\Microsoft\AddIns
 pwsh -File tests\run-tests.ps1            # regression tests (hidden Excel)

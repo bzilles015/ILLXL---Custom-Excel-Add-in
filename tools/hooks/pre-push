@@ -1,0 +1,11 @@
+#!/bin/sh
+# Before every push: spelling check, build + test the Nexcess add-in from the source being
+# pushed, then install it on this PC and copy it to the shared folders (tools/ship.ps1 -Publish).
+# A failed check or test blocks the push. The copies never do.
+# Skip in an emergency: git push --no-verify
+# Wired up by: git config core.hooksPath tools/hooks
+pwsh -NoProfile -File "$(git rev-parse --show-toplevel)/tools/ship.ps1" -Publish || {
+    echo "pre-push: ILLXL checks failed - push stopped"
+    exit 1
+}
+exit 0

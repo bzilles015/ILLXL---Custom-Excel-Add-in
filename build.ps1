@@ -21,6 +21,7 @@ $cfg = @{
     Public  = @{ File = 'ILLXL.xlam';           Title = 'ILLXL';           Presets = 'Classic', 'Investment Banking', 'Corporate FP&A' }
 }[$Edition]
 if (-not $Out) { $Out = Join-Path $PSScriptRoot "build\$($cfg.File)" }
+& "$PSScriptRoot\tools\stop-test-excel.ps1" | Where-Object { $_ -match 'closed' }   # a leftover test Excel locks $Out
 New-Item -ItemType Directory -Force (Split-Path $Out) | Out-Null
 
 $tmp = Join-Path $env:TEMP "illxl_build"

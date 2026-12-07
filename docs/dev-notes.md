@@ -1,0 +1,60 @@
+# Developer notes
+
+What the code and scripts don't tell you. How to build, test and ship is in the
+README's *Build From Source* section and the header of `tools/ship.ps1`.
+
+## Build and ship
+
+- Ship with `tools/ship.ps1`, never by hand. It rebuilds from the current source before it installs or
+  releases. Installing a hand-copied build once shipped a stale add-in.
+- `git push` runs `tools/hooks/pre-push` (wired with `git config core.hooksPath tools/hooks`; set it
+  again after a fresh clone). It runs the spelling check, builds and tests the Nexcess add-in, then
+  installs it on this PC and copies it to the shared folders (`tools/publish-copies.ps1`, targets in the
+  gitignored `tools/publish-targets.local.ps1`). Failed checks block the push; the copies never do.
+- The installed add-in lives in `%APPDATA%\Microsoft\AddIns`, so Excel never locks `build\`. Installing
+  needs Excel closed: Excel rewrites its add-in list when it exits.
+- `build.ps1 -Out` must be an absolute path. A relative path lands in Excel's own Documents folder.
+- "File is being used by another program" during a build means a hidden test Excel is still running.
+  `tools/stop-test-excel.ps1` closes only those (`/automation` on the command line); build.ps1 and
+  ship.ps1 call it first. An Excel the user opened is never touched.
+- A test started while the build's Excel is still shutting down crashed Excel at Auto_Open; build.ps1
+  waits for its Excel to exit.
+
+## Tests
+
+- `tests/run-tests.ps1` and `run-matrix.ps1` always exit 0. Read the last line, `N passed, M failed`.
+  `ship.ps1` does this for you.
+- Both editions must pass. Expected values come from the presets (`tests/preset-oracle.ps1`), not from
+  hard-coded Nexcess defaults.
+- `tests/keys-live.ps1` presses real keys in a visible Excel. It's unreliable while someone is using the
+  PC (focus gets stolen), so run it only when the user is away and has said go.
+- A macro that errors opens a VBA dialog inside the hidden Excel and the test hangs until its watchdog
+  fires (400 s run-tests, 900 s run-matrix). Run `tools/stop-test-excel.ps1` instead of waiting.
+- One matrix run once crashed Excel at MakeRefsAbsolute on a mixed block; two reruns were clean.
+
+## Source files
+
+- `src/` is the source of truth (UTF-8). build.ps1 converts it to Windows-1252 + CRLF for the VBA editor.
+  `code/` and `Old/` are history: don't edit them.
+- Text files check out as CRLF (`.gitattributes`). Python that edits them: read with `newline=''` and
+  match `\r\n`, or the substring isn't found.
+- ILLXL is American English everywhere (code, README, PDF). `tools/check-spelling.py` enforces it.
+- README shortcut tables and the shortcut PDF are generated (`tools/make-readme.py`, `tools/make-pdf.py`)
+  from `src/modBindings.bas` + `presets/*.ini`. Edit the sources, then regenerate.
+- Ribbon: `src/ribbon.xml` is injected after the build by `tools/inject_ribbon.py`; icons come from
+  `tools/make-icons.ps1`. The user runs Office in dark mode with the ribbon collapsed, so icons must read
+  on dark.
+
+## VBA gotchas
+
+- A line starting `Beep: X` is a label; two of them = "Duplicate declaration in current scope".
+- Module-level `Private` variables must come before any procedure.
+- `UserForm.InsideWidth` is wrong during Initialize: size the window in Activate.
+- Adding hyperlinks while a chart sheet is active crashes Excel.
+- imageMso names checked from PowerShell: a valid name fails with E_UNEXPECTED, an invalid one with
+  "expected range". GoToSpecial, AutoSumAverage and Font render blank.
+- Performance Mode can't catch ribbon / AutoSave / close-prompt saves with Application events (tested
+  dead end): Excel reads the calc mode before BeforeSave, ignores Calculation changes inside
+  BeforeSave/BeforeClose, ignores a nested Save, and OnTime doesn't fire in a COM-driven instance. So
+  Perf Mode keeps events off and rebinds Ctrl+S / F12.
+- Excel COM from PowerShell: `cell.Value2 = <number>` can throw "Unable to cast"; set `.Formula` to a string.
