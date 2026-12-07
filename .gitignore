@@ -5,8 +5,9 @@ ILLXL_Handoff*.md
 *.xlsx
 *.thmx
 *.exportedUI
-# No add-in copies in the repo: builds live in build\, releases on GitHub
-/*.xlam
+# The repo-folder add-ins are copies ship.ps1 refreshes from build\. The public one
+# (ILLXL.xlam) is committed on every ship -Push; the Nexcess edition stays local.
+/ILLXL - Nexcess.xlam
 ILLXL_Shortcut_Reference_Nexcess.pdf
 
 # ---- Build output (rebuild with build.ps1) ---------------------------------

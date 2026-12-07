@@ -3,7 +3,8 @@
 #
 #   pwsh -File tools\ship.ps1 -Install                 build + test + install Nexcess (Excel must be closed;
 #                                                      -Edition Public installs the Public build instead)
-#   pwsh -File tools\ship.ps1 -Push                    git push; the pre-push hook builds, tests,
+#   pwsh -File tools\ship.ps1 -Push                    build + test both editions, commit the tested
+#                                                      ILLXL.xlam, git push; the pre-push hook then
 #                                                      installs and copies to the shared folders
 #   pwsh -File tools\ship.ps1 -Install -Push           both
 #   pwsh -File tools\ship.ps1 -Release -Notes notes.md GitHub release of the Public build
@@ -32,7 +33,7 @@ $repo = Split-Path $PSScriptRoot -Parent
 Set-Location $repo
 $files = @{ Nexcess = 'ILLXL - Nexcess.xlam'; Public = 'ILLXL.xlam' }
 $editions = @{ Nexcess = @('Nexcess'); Public = @('Public'); Both = @('Nexcess', 'Public') }[$Edition]
-if ($Release -and $editions -notcontains 'Public') { $editions += 'Public' }
+if (($Release -or $Push) -and $editions -notcontains 'Public') { $editions += 'Public' }   # GitHub gets the public build
 if ($Release -and -not ($Notes -and (Test-Path $Notes))) { throw "-Release needs -Notes <file> with the release notes" }
 if ($Install -and (Get-Process EXCEL -EA SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 })) {
     throw "Close Excel first - it rewrites its add-in list when it exits, which would undo the install."
@@ -106,6 +107,14 @@ if ($Publish) {
     pwsh -NoProfile -File "$PSScriptRoot\publish-copies.ps1"      # never blocks: warns and goes on
 }
 if ($Push) {
+    # The public build in the repo folder goes to GitHub with the push (just tested above)
+    git add -- ILLXL.xlam
+    git diff --cached --quiet -- ILLXL.xlam
+    if ($LASTEXITCODE -ne 0) {
+        git commit -q -m "ILLXL.xlam: latest tested public build" -- ILLXL.xlam
+        if ($LASTEXITCODE -ne 0) { throw "couldn't commit ILLXL.xlam" }
+        'committed: ILLXL.xlam (latest tested public build)'
+    }
     Step 'git push (the pre-push hook re-checks, then installs and copies)'
     git push
     if ($LASTEXITCODE -ne 0) { throw "git push failed" }

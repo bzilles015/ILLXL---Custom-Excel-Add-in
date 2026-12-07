@@ -8,8 +8,10 @@ README's *Build From Source* section and the header of `tools/ship.ps1`.
 - Where the add-in lives: `build\` = the latest build (both editions), `%APPDATA%\Microsoft\AddIns` =
   what Excel runs, GitHub releases = what people download. The repo folder also holds
   `ILLXL - Nexcess.xlam` and `ILLXL.xlam`: copies ship.ps1 refreshes from `build\` after the tests
-  pass, because that's where Bruce looks for the add-in. They're not in git (`/*.xlam` is ignored);
-  releases upload `build\ILLXL.xlam` directly.
+  pass, because that's where Bruce looks for the add-in. `ship.ps1 -Push` commits the public
+  `ILLXL.xlam` before pushing, so GitHub has the latest tested build (Bruce wants it there; a plain
+  `git push` skips that step). The Nexcess copy stays local (gitignored). Releases upload
+  `build\ILLXL.xlam` directly.
 - Ship with `tools/ship.ps1`, never by hand. It rebuilds from the current source before it installs or
   releases. Installing a hand-copied build once shipped a stale add-in.
 - `git push` runs `tools/hooks/pre-push` (wired with `git config core.hooksPath tools/hooks`; set it
