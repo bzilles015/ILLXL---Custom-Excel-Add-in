@@ -75,8 +75,9 @@ brand has colors people would want in those cycles. Start `[Fills]` with `1=No F
 - **Header fill:** the brand's darkest primary color. Put it first in `[HeaderStyles]` and use it for
   `InsertFill`. If the brand has two strong colors, the second goes in slot 2.
 - **Header text:** white (`#FFFFFF`) or black (`#000000`), whichever has the higher contrast with the fill.
-  The ratio must be **4.5 or better**. If a brand color fails with both, darken the fill until it passes and
-  say so in your note.
+  The ratio must be **4.5 or better**. Bright brand colors (a light green, yellow or orange) usually pass with
+  black text, so switch the text to dark before you touch the brand color. Only if the color fails with both
+  white and black, darken the fill until it passes and say so in your note.
 - **Light header (the "Cream" style):** a very light tint of the primary color with the dark primary as text.
 - **Input style:** a light tint of the brand's warm or accent color as fill, **blue text (`#0000FF`)**.
   Blue text on a tinted fill is how finance people spot a typed number. Keep the font blue even when the brand

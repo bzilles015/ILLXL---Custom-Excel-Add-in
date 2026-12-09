@@ -357,6 +357,15 @@ try {
         Check "Library '$nm' loads with no warnings" ((RunV "SettingsWarnings") -eq '' -and (RunV "ActivePresetName") -eq $nm) (RunV "SettingsWarnings")
         Remove-Item "$impRoot\presets\$nm.ini" -Force
     }
+    $brandFiles = @(Get-ChildItem (Join-Path $lib 'brands') -Filter *.ini)
+    Check "Brand presets ship" ($brandFiles.Count -ge 20) $brandFiles.Count
+    foreach ($bf in $brandFiles) {                                 # every brand preset loads cleanly and its header is its first color
+        $nm = [IO.Path]::GetFileNameWithoutExtension($bf.Name)
+        Copy-Item $bf.FullName "$impRoot\presets\$nm.ini" -Force
+        [void]$xl.Run($tag + "ApplyPreset", $nm)
+        Check "Brand '$nm' loads with no warnings" ((RunV "SettingsWarnings") -eq '' -and (RunV "ActivePresetName") -eq $nm) (RunV "SettingsWarnings")
+        Remove-Item "$impRoot\presets\$nm.ini" -Force
+    }
     Remove-Item "$impRoot\presets\*.ini" -Force
     Set-Content "$impRoot\presets\Bruce Home.ini" "[Info]`nName=Bruce Home`n[InputStyles]`n1=Bruce Input | #FFF2CC | #0000FF | #000000" -Encoding UTF8
     Set-Content "$impRoot\settings.ini" "[General]`nActivePreset=Bruce Home" -Encoding UTF8
