@@ -20,8 +20,10 @@ All of them start from the **Investment Banking** conventions (blue hardcodes, b
 
 **Make your own for a client or firm:** switch to the closest preset, change what you need in Settings, then **Export** it. Send the `.ini` to a colleague, or keep one per client and use **Import Folder** when you start a new engagement.
 
+**Not sure where to start?** [ILLXL_Presets_Guide.pdf](ILLXL_Presets_Guide.pdf) is a two-page walkthrough: loading presets, the brand list, and making your own.
+
 **Brand presets:** the [brands](brands/) folder has 24 company looks (Google, Microsoft, Amazon, Visa, IBM, Tesla and more): brand-colored headers and inputs, same finance color coding. Colors are approximations, not official.
 
 **Match any other company's brand in minutes:** give your favorite AI chat [BRAND-TO-PRESET.md](BRAND-TO-PRESET.md) plus the company's brand guidelines. It writes a preset `.ini` with the brand's header colors, input colors and fonts (formulas and links keep the standard finance colors). Check it with `python check-preset.py "My Brand.ini"`, then **Import** it in Settings > Presets.
 
-Regenerate this folder with `python tools/make-library.py`.
+Regenerate this folder with `python tools/make-library.py`. Regenerate the guide PDF with `python tools/make-presets-pdf.py`.

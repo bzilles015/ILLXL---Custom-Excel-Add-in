@@ -116,6 +116,20 @@ Shortcuts load automatically every time Excel opens.
 
 ---
 
+## Add Your Own Branding
+
+Make ILLXL look like any company's brand in about a minute, with the AI chat you already use (Claude, ChatGPT, Gemini):
+
+1. Take [`BRAND-TO-PRESET.md`](presets/library/BRAND-TO-PRESET.md) and the company's brand guidelines (a PDF, pasted text, or just a list of hex codes).
+2. Give both to your favorite AI and say: *"Follow BRAND-TO-PRESET.md and make an ILLXL preset for this brand."*
+3. Save the answer as `<Brand Name>.ini`, then in Excel open **Settings** (`Ctrl+Alt+Shift+S`) > **Presets** > **Import**.
+
+Your brand now shows in the **Preset** dropdown on the ILLXL ribbon: brand-colored headers, input cells and fonts, with the same finance color coding underneath. `check-preset.py` (same folder) checks the file before you import it.
+
+Not feeling like it? [24 ready-made brand presets](presets/library/brands/) (Google, Microsoft, Visa, IBM, Tesla and more) are in the same folder, and the [Presets Guide PDF](presets/library/ILLXL_Presets_Guide.pdf) walks through loading them and making your own.
+
+---
+
 ## Keyboard Shortcuts
 
 Default keys (every key can be changed in **Settings > Shortcuts**). Everything is also on the **ILLXL** ribbon tab.
