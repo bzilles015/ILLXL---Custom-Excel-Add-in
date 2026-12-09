@@ -1,6 +1,6 @@
 # ILLXL regression tests - runs the built add-in in a hidden Excel instance.
 # Usage:  pwsh -File tests\run-tests.ps1
-param([string]$AddIn = "$PSScriptRoot\..\build\ILLXL - Nexcess.xlam")
+param([string]$AddIn = "$PSScriptRoot\..\build\ILLXL.xlam")
 $ErrorActionPreference = 'Stop'
 $AddIn = (Resolve-Path $AddIn).Path
 $script:pass = 0; $script:fail = 0
@@ -34,7 +34,7 @@ function Sel($ws, $addr) { $ws.Activate(); [void]$ws.Range($addr).Select() }
 $NONE = -4142
 
 # Expected values come from presets\*.ini (the oracle), not from this script, so
-# the same tests check the Nexcess and the public build. The default preset is
+# the tests follow whatever the shipped presets say. The default preset is
 # _Presets column 1 of the build under test.
 . "$PSScriptRoot\preset-oracle.ps1"
 $Shipped = Get-ShippedPresets $ai
@@ -256,7 +256,7 @@ try {
         Check "${pn}: number step 1 matches the file" ($s1.Range("S5").NumberFormat -eq (Get-List (Pre $pn) NumberFormats)[0]) $s1.Range("S5").NumberFormat
     }
 
-    # A partial custom preset: its list replaces Nexcess's, everything else falls back
+    # A partial custom preset: its list replaces the default's, everything else falls back
     Set-Content "$pdir\Custom.ini" -Encoding utf8 -Value "[Info]`nName=Custom`n[NumberFormats]`n1=0.00`n2=0.000`n"
     [void]$xl.Run($tag + "ApplyPreset", "Custom")
     Sel $s1 "S3"; $seq = @(); 1..3 | ForEach-Object { Run "CycleNumberFormat"; $seq += $s1.Range("S3").NumberFormat }

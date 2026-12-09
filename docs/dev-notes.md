@@ -5,18 +5,19 @@ README's *Build From Source* section and the header of `tools/ship.ps1`.
 
 ## Build and ship
 
-- Where the add-in lives: `build\` = the latest build (both editions), `%APPDATA%\Microsoft\AddIns` =
-  what Excel runs, GitHub releases = what people download. The repo folder also holds
-  `ILLXL - Nexcess.xlam` and `ILLXL.xlam`: copies ship.ps1 refreshes from `build\` after the tests
-  pass, because that's where Bruce looks for the add-in. `ship.ps1 -Push` commits the public
-  `ILLXL.xlam` before pushing, so GitHub has the latest tested build (Bruce wants it there; a plain
-  `git push` skips that step). The Nexcess copy stays local (gitignored). Releases upload
-  `build\ILLXL.xlam` directly.
+- Where the add-in lives: `build\` = the latest build, `%APPDATA%\Microsoft\AddIns` = what Excel runs,
+  GitHub releases = what people download. The repo folder also holds `ILLXL.xlam`: a copy ship.ps1
+  refreshes from `build\` after the tests pass, because that's where Bruce looks for the add-in.
+  `ship.ps1 -Push` commits it before pushing, so GitHub has the latest tested build (Bruce wants it
+  there; a plain `git push` skips that step). Releases upload `build\ILLXL.xlam` directly.
+- There is one build. The separate "ILLXL - Nexcess" edition was retired 12-09: its preset is a plain
+  preset now (`presets/private/Nexcess.ini`, gitignored; load it with Settings > Presets > Import
+  Folder). Don't put company names in anything that ships.
 - Ship with `tools/ship.ps1`, never by hand. It rebuilds from the current source before it installs or
   releases. Installing a hand-copied build once shipped a stale add-in.
 - `git push` runs `tools/hooks/pre-push` (wired with `git config core.hooksPath tools/hooks`; set it
-  again after a fresh clone). It runs the spelling check, builds and tests both add-ins (skipped when
-  that source was already tested), then installs the Nexcess one on this PC and copies both to the
+  again after a fresh clone). It runs the spelling check, builds and tests the add-in (skipped when
+  that source was already tested), then installs it on this PC and copies it to the
   shared folders (`tools/publish-copies.ps1`, targets in the
   gitignored `tools/publish-targets.local.ps1`). Failed checks block the push; the copies never do.
 - The installed add-in lives in `%APPDATA%\Microsoft\AddIns`, so Excel never locks `build\`. Installing
@@ -32,8 +33,7 @@ README's *Build From Source* section and the header of `tools/ship.ps1`.
 
 - `tests/run-tests.ps1` and `run-matrix.ps1` always exit 0. Read the last line, `N passed, M failed`.
   `ship.ps1` does this for you.
-- Both editions must pass. Expected values come from the presets (`tests/preset-oracle.ps1`), not from
-  hard-coded Nexcess defaults.
+- Expected values come from the presets (`tests/preset-oracle.ps1`), not from hard-coded defaults.
 - `tests/keys-live.ps1` presses real keys in a visible Excel. It's unreliable while someone is using the
   PC (focus gets stolen), so run it only when the user is away and has said go.
 - A macro that errors opens a VBA dialog inside the hidden Excel and the test hangs until its watchdog

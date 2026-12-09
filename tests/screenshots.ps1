@@ -1,6 +1,6 @@
 # Opens the Settings window on each page in a hidden Excel and saves PNGs
 # to tests\screens\ (for checking the layout without clicking through it).
-param([string]$AddIn = "$PSScriptRoot\..\build\ILLXL - Nexcess.xlam")
+param([string]$AddIn = "$PSScriptRoot\..\build\ILLXL.xlam")
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 Add-Type -Namespace W -Name U -MemberDefinition @'

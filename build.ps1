@@ -1,8 +1,6 @@
 # ILLXL build - assembles the add-in from src\*.bas and presets\*.ini
 #
-#   pwsh -File build.ps1                      -> build\ILLXL - Nexcess.xlam  (Nexcess preset first)
-#   pwsh -File build.ps1 -Edition Public      -> build\ILLXL.xlam            (Classic preset first;
-#                                                Corporate = generic placeholder in place of Nexcess)
+#   pwsh -File build.ps1                      -> build\ILLXL.xlam  (Classic preset first)
 #
 # Starts from a blank workbook (no old log rows or file paths carried over), then:
 #   - imports every module in src\ (UTF-8 -> Windows-1252 + CRLF for the VBA editor)
@@ -11,15 +9,11 @@
 #     column 1 is the edition's default and the fallback for missing settings)
 # Requires Excel option: Trust access to the VBA project object model.
 param(
-    [ValidateSet('Nexcess', 'Public')] [string]$Edition = 'Nexcess',
     [string]$Out,
     [string]$Version = '2.6.0'          # shown in Settings; stamped into ILLXL_VERSION
 )
 $ErrorActionPreference = 'Stop'
-$cfg = @{
-    Nexcess = @{ File = 'ILLXL - Nexcess.xlam'; Title = 'ILLXL - Nexcess'; Presets = 'Nexcess', 'Classic', 'Investment Banking' }
-    Public  = @{ File = 'ILLXL.xlam';           Title = 'ILLXL';           Presets = 'Classic', 'Investment Banking', 'Corporate FP&A' }
-}[$Edition]
+$cfg = @{ File = 'ILLXL.xlam'; Title = 'ILLXL'; Presets = 'Classic', 'Investment Banking', 'Corporate FP&A' }
 if (-not $Out) { $Out = Join-Path $PSScriptRoot "build\$($cfg.File)" }
 & "$PSScriptRoot\tools\stop-test-excel.ps1" | Where-Object { $_ -match 'closed' }   # a leftover test Excel locks $Out
 New-Item -ItemType Directory -Force (Split-Path $Out) | Out-Null
@@ -92,7 +86,7 @@ try {
     if (Test-Path $Out) { Remove-Item $Out -Force }
     $wb.SaveAs($Out, 55)                # 55 = xlOpenXMLAddIn
     $wb.Close($false)
-    "Built ($Edition): $Out"
+    "Built: $Out"
 } finally {
     $xl.Quit(); [void][Runtime.InteropServices.Marshal]::ReleaseComObject($xl); $xl = $null; [GC]::Collect(); [GC]::WaitForPendingFinalizers()   # let Excel exit
     # ...and wait until it has: a test started while the build's Excel is still

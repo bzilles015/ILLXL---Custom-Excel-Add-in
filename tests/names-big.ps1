@@ -1,7 +1,7 @@
 # Clean Up Names on big workbooks, in a fresh hidden Excel (run-tests.ps1 calls this).
 #   4,001 names  -> deleted inside Excel
 #   30,001 names -> delete list + tools\strip-names.py cleans a copy
-param([string]$AddIn = "$PSScriptRoot\..uild\ILLXL - Nexcess.xlam")
+param([string]$AddIn = "$PSScriptRoot\..\build\ILLXL.xlam")
 $ErrorActionPreference = 'Stop'
 $AddIn = (Resolve-Path $AddIn).Path
 $xl = New-Object -ComObject Excel.Application

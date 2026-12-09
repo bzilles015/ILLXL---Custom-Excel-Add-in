@@ -2,7 +2,7 @@
 # the same input a physical keyboard sends - in a visible test Excel, and checks
 # the right command ran:  key -> OnKey -> RunCmd -> command.
 # The test window takes focus for about a minute - don't type while it runs.
-param([string]$AddIn = "$PSScriptRoot\..\build\ILLXL - Nexcess.xlam")
+param([string]$AddIn = "$PSScriptRoot\..\build\ILLXL.xlam")
 $ErrorActionPreference = 'Stop'
 Add-Type -Namespace W -Name K -MemberDefinition @'
 [DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr h);

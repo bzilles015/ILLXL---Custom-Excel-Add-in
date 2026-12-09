@@ -80,11 +80,9 @@ def swatch(color, label=""):
 
 
 def preset_rows(folder):
-    """Name | description rows for every preset .ini in presets/ or presets/library/ (Nexcess is private - skipped)."""
+    """Name | description rows for every preset .ini in presets/ or presets/library/."""
     rows = ""
     for f in sorted(folder.glob("*.ini")):
-        if f.stem == "Nexcess":
-            continue
         info = read_ini_path(f).get("Info", {})
         rows += f"<tr><td class='k'><b>{html.escape(info.get('Name', f.stem))}</b></td><td>{html.escape(info.get('Description', ''))}</td></tr>"
     return rows

@@ -1,7 +1,7 @@
 # ILLXL full matrix - every command x every kind of selection, plus a behavior
 # check for each macro the regression suite doesn't already cover.
 #   pwsh -File tests\run-matrix.ps1 [-AddIn path]
-param([string]$AddIn = "$PSScriptRoot\..\build\ILLXL - Nexcess.xlam")
+param([string]$AddIn = "$PSScriptRoot\..\build\ILLXL.xlam")
 $ErrorActionPreference = 'Stop'
 $AddIn = (Resolve-Path $AddIn).Path
 $script:pass = 0; $script:fail = 0; $script:fails = @()

@@ -1,6 +1,6 @@
 # Opens the add-in in a VISIBLE Excel window, checks the ribbon loaded, switches
 # to the ILLXL tab and saves tests\screens\ribbon.png. (A window appears briefly.)
-param([string]$AddIn = "$PSScriptRoot\..\build\ILLXL - Nexcess.xlam")
+param([string]$AddIn = "$PSScriptRoot\..\build\ILLXL.xlam")
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 Add-Type -Namespace W -Name U -MemberDefinition @'

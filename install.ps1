@@ -1,6 +1,5 @@
 # ILLXL installer
-#   pwsh -File install.ps1                    install / update the Nexcess build
-#   pwsh -File install.ps1 -Edition Public    install / update the public build
+#   pwsh -File install.ps1                    install / update ILLXL
 #   pwsh -File install.ps1 -Uninstall         stop loading ILLXL (files are kept)
 #
 # Copies the built add-in to Excel's own add-ins folder
@@ -9,11 +8,10 @@
 # copy in build\, so rebuilding can't touch the add-in you're working with.
 # The previous installed copy is kept as <name>.xlam.bak.
 param(
-    [ValidateSet('Nexcess', 'Public')] [string]$Edition = 'Nexcess',
     [switch]$Uninstall
 )
 $ErrorActionPreference = 'Stop'
-$name = @{ Nexcess = 'ILLXL - Nexcess.xlam'; Public = 'ILLXL.xlam' }[$Edition]
+$name = 'ILLXL.xlam'
 $src = Join-Path $PSScriptRoot "build\$name"
 $dir = Join-Path $env:APPDATA 'Microsoft\AddIns'
 $dst = Join-Path $dir $name
@@ -33,7 +31,7 @@ if ($Uninstall) {
     return
 }
 
-if (-not (Test-Path $src)) { throw "Build it first:  pwsh -File build.ps1 -Edition $Edition" }
+if (-not (Test-Path $src)) { throw "Build it first:  pwsh -File build.ps1" }
 New-Item -ItemType Directory -Force $dir | Out-Null
 if (Test-Path $dst) { Copy-Item $dst "$dst.bak" -Force; "Backed up the previous copy to $dst.bak" }
 Copy-Item $src $dst -Force

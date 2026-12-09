@@ -5,8 +5,8 @@ ILLXL_Handoff*.md
 *.xlsx
 *.thmx
 *.exportedUI
-# The repo-folder add-ins are copies ship.ps1 refreshes from build\. The public one
-# (ILLXL.xlam) is committed on every ship -Push; the Nexcess edition stays local.
+# The repo-folder add-in (ILLXL.xlam) is a copy ship.ps1 refreshes from build\, committed on
+# every ship -Push. Retired Nexcess-edition leftovers stay ignored.
 /ILLXL - Nexcess.xlam
 ILLXL_Shortcut_Reference_Nexcess.pdf
 
@@ -28,8 +28,8 @@ tools/icons-sheet.png
 # Python cache
 __pycache__/
 
-# private edition preset - kept out of the public repo
-presets/Nexcess.ini
+# private company preset - kept out of the public repo (Settings > Presets > Import Folder)
+presets/private/
 
 # local backup targets (personal paths)
 tools/publish-targets.local.ps1
