@@ -123,11 +123,8 @@ End Function
 Sub CycleFont()
     If TypeName(Selection) <> "Range" Then Exit Sub
     BeginMacroWithUndo
-    If Selection.Address(False, False) <> PrevFontAddress Then FontCycleIndex = 0
-    PrevFontAddress = Selection.Address(False, False)
-
     Dim ni As Long
-    ni = FontCycleIndex Mod (UBound(cfgFonts) + 1)
+    ni = CycleStart("Font", UBound(cfgFonts) + 1)
 
     On Error Resume Next
     Selection.Font.Name = cfgFonts(ni)
@@ -138,10 +135,7 @@ Sub CycleFont()
     End If
     On Error GoTo 0
 
-    FontCycleIndex = FontCycleIndex + 1
-    CycleStatus "Font", ni, UBound(cfgFonts) + 1, Selection.Cells(1, 1).Font.Name
-    LogAction "FontCyc" & (ni + 1), PrevFontAddress
-    RegisterUndo "Font Cycle"
+    CycleFinish "Font", "Font", ni, UBound(cfgFonts) + 1, Selection.Cells(1, 1).Font.Name, "FontCyc" & (ni + 1), "Font Cycle"
 End Sub
 
 '------------------------------------------------------------------------------
@@ -151,15 +145,10 @@ End Sub
 Sub CycleFill()
     If TypeName(Selection) <> "Range" Then Exit Sub
     BeginMacroWithUndo
-    If Selection.Address(False, False) <> PrevFillAddress Then FillCycleIndex = 0
-    PrevFillAddress = Selection.Address(False, False)
     Dim ni As Long
-    ni = FillCycleIndex Mod (UBound(cfgFills) + 1)
+    ni = CycleStart("Fill", UBound(cfgFills) + 1)
     PaintFill ni
-    FillCycleIndex = FillCycleIndex + 1
-    CycleStatus "Fill", ni, UBound(cfgFills) + 1, cfgFills(ni).Name
-    LogAction "FillCyc" & (ni + 1), PrevFillAddress
-    RegisterUndo "Fill Cycle"
+    CycleFinish "Fill", "Fill", ni, UBound(cfgFills) + 1, cfgFills(ni).Name, "FillCyc" & (ni + 1), "Fill Cycle"
 End Sub
 
 Private Sub PaintFill(ByVal ni As Long)
@@ -186,21 +175,17 @@ End Sub
 Sub CycleTextCase()
     If TypeName(Selection) <> "Range" Then Exit Sub
     BeginMacroWithUndo
-    If Selection.Address(False, False) <> PrevTextAddress Then TextCaseIndex = 0
-    PrevTextAddress = Selection.Address(False, False)
     Dim modes As Variant, ni As Long, c As Range
     modes = Array(vbProperCase, vbLowerCase, vbUpperCase)
-    ni = TextCaseIndex Mod (UBound(modes) + 1)
+    ni = CycleStart("TextCase", UBound(modes) + 1)
     ' Typed text only - formulas, numbers and dates are left untouched
     Dim txt As Range
     Set txt = SpecialCellsIn(Selection, xlCellTypeConstants, xlTextValues)
     If Not txt Is Nothing Then
         For Each c In txt.Cells: c.Value = VBA.StrConv(c.Value, modes(ni)): Next c
     End If
-    TextCaseIndex = TextCaseIndex + 1
-    CycleStatus "Text case", ni, UBound(modes) + 1, Choose(ni + 1, "Title Case", "lower case", "UPPER CASE")
-    LogAction "TextCase" & (ni + 1), PrevTextAddress
-    RegisterUndo "Text Case"
+    CycleFinish "TextCase", "Text case", ni, UBound(modes) + 1, Choose(ni + 1, "Title Case", "lower case", "UPPER CASE"), _
+                "TextCase" & (ni + 1), "Text Case"
 End Sub
 
 '------------------------------------------------------------------------------
@@ -209,15 +194,11 @@ End Sub
 Sub CycleFontColor()
     If TypeName(Selection) <> "Range" Then Exit Sub
     BeginMacroWithUndo
-    If Selection.Address(False, False) <> PrevFontColorAddress Then FontColorCycleIndex = 0
-    PrevFontColorAddress = Selection.Address(False, False)
     Dim ni As Long
-    ni = FontColorCycleIndex Mod (UBound(cfgFontColors) + 1)
+    ni = CycleStart("FontColor", UBound(cfgFontColors) + 1)
     Selection.Font.Color = cfgFontColors(ni).Color
-    FontColorCycleIndex = FontColorCycleIndex + 1
-    CycleStatus "Font color", ni, UBound(cfgFontColors) + 1, cfgFontColors(ni).Name
-    LogAction "FontColorCyc" & (ni + 1), PrevFontColorAddress
-    RegisterUndo "Font Color Cycle"
+    CycleFinish "FontColor", "Font color", ni, UBound(cfgFontColors) + 1, cfgFontColors(ni).Name, _
+                "FontColorCyc" & (ni + 1), "Font Color Cycle"
 End Sub
 
 '------------------------------------------------------------------------------
@@ -257,15 +238,10 @@ End Sub
 Sub CycleInputStyle()
     If TypeName(Selection) <> "Range" Then Exit Sub
     BeginMacroWithUndo
-    Static idx As Integer, prev As String
-    If Selection.Address(False, False) <> prev Then idx = 0
-    prev = Selection.Address(False, False)
-    ApplyInputStyle Selection, cfgInputStyles(idx Mod (UBound(cfgInputStyles) + 1))
-    CycleStatus "Input style", idx Mod (UBound(cfgInputStyles) + 1), UBound(cfgInputStyles) + 1, _
-                cfgInputStyles(idx Mod (UBound(cfgInputStyles) + 1)).Name
-    idx = idx + 1
-    LogAction "InputStyle", prev
-    RegisterUndo "Input Style"
+    Dim ni As Long
+    ni = CycleStart("InputStyle", UBound(cfgInputStyles) + 1)
+    ApplyInputStyle Selection, cfgInputStyles(ni)
+    CycleFinish "InputStyle", "Input style", ni, UBound(cfgInputStyles) + 1, cfgInputStyles(ni).Name, "InputStyle", "Input Style"
 End Sub
 
 '==============================================================================
@@ -314,16 +290,10 @@ End Sub
 Sub CycleHeaderStyle()
     If TypeName(Selection) <> "Range" Then Exit Sub
     BeginMacroWithUndo
-    Static idx As Integer, prev As String
-    If Selection.Address(False, False) <> prev Then idx = 0
-    prev = Selection.Address(False, False)
-    With cfgHeaderStyles(idx Mod (UBound(cfgHeaderStyles) + 1))
-        ApplyHeaderStyle Selection, .Fill, .Font
-        CycleStatus "Header style", idx Mod (UBound(cfgHeaderStyles) + 1), UBound(cfgHeaderStyles) + 1, .Name
-    End With
-    idx = idx + 1
-    LogAction "HeaderStyle", prev
-    RegisterUndo "Header Style"
+    Dim ni As Long
+    ni = CycleStart("HeaderStyle", UBound(cfgHeaderStyles) + 1)
+    ApplyHeaderStyle Selection, cfgHeaderStyles(ni).Fill, cfgHeaderStyles(ni).Font
+    CycleFinish "HeaderStyle", "Header style", ni, UBound(cfgHeaderStyles) + 1, cfgHeaderStyles(ni).Name, "HeaderStyle", "Header Style"
 End Sub
 
 '------------------------------------------------------------------------------
@@ -554,15 +524,10 @@ End Sub
 '--------------------------------------------------------------------
 Sub CycleTabColor()
     BeginMacroWithUndo ActiveCell                  ' snapshot = tab color (+ one cell)
-    Static idx As Integer, prev As String
-    If ActiveSheet.Name <> prev Then idx = 0
-    prev = ActiveSheet.Name
-
-    PaintTab idx Mod (UBound(cfgTabColors) + 1)
-    CycleStatus "Tab color", idx Mod (UBound(cfgTabColors) + 1), UBound(cfgTabColors) + 1, _
-                cfgTabColors(idx Mod (UBound(cfgTabColors) + 1)).Name
-    idx = idx + 1
-    RegisterUndo "Tab Color"
+    Dim ni As Long
+    ni = CycleStart("TabColor", UBound(cfgTabColors) + 1, , ActiveSheet.Name)
+    PaintTab ni
+    CycleFinish "TabColor", "Tab color", ni, UBound(cfgTabColors) + 1, cfgTabColors(ni).Name, "", "Tab Color"
 End Sub
 
 Private Sub PaintTab(ByVal ni As Long)
@@ -582,15 +547,15 @@ End Sub
 '==============================================================================
 Public Sub ApplyFillAt(ByVal i As Long)
     If Not StartPick(i, UBound(cfgFills)) Then Exit Sub
+    CycleStart "Fill", UBound(cfgFills) + 1, i
     PaintFill i
-    FillCycleIndex = i + 1: PrevFillAddress = Selection.Address(False, False)
     RegisterUndo "Fill"
 End Sub
 
 Public Sub ApplyFontColorAt(ByVal i As Long)
     If Not StartPick(i, UBound(cfgFontColors)) Then Exit Sub
+    CycleStart "FontColor", UBound(cfgFontColors) + 1, i
     Selection.Font.Color = cfgFontColors(i).Color
-    FontColorCycleIndex = i + 1: PrevFontColorAddress = Selection.Address(False, False)
     RegisterUndo "Font Color"
 End Sub
 
@@ -600,18 +565,20 @@ Public Sub ApplyFontAt(ByVal i As Long)
     Selection.Font.Name = cfgFonts(i)
     If Err.Number <> 0 Then UiNote "Font '" & cfgFonts(i) & "' isn't installed on this PC", True
     On Error GoTo 0
-    FontCycleIndex = i + 1: PrevFontAddress = Selection.Address(False, False)
+    CycleStart "Font", UBound(cfgFonts) + 1, i
     RegisterUndo "Font"
 End Sub
 
 Public Sub ApplyInputAt(ByVal i As Long)
     If Not StartPick(i, UBound(cfgInputStyles)) Then Exit Sub
+    CycleStart "InputStyle", UBound(cfgInputStyles) + 1, i
     ApplyInputStyle Selection, cfgInputStyles(i)
     RegisterUndo "Input " & cfgInputStyles(i).Name
 End Sub
 
 Public Sub ApplyHeaderAt(ByVal i As Long)
     If Not StartPick(i, UBound(cfgHeaderStyles)) Then Exit Sub
+    CycleStart "HeaderStyle", UBound(cfgHeaderStyles) + 1, i
     ApplyHeaderStyle Selection, cfgHeaderStyles(i).Fill, cfgHeaderStyles(i).Font
     RegisterUndo "Header " & cfgHeaderStyles(i).Name
 End Sub
@@ -620,6 +587,7 @@ Public Sub ApplyTabColorAt(ByVal i As Long)
     EnsureSettings
     If i < 0 Or i > UBound(cfgTabColors) Then Exit Sub
     BeginMacroWithUndo ActiveCell
+    CycleStart "TabColor", UBound(cfgTabColors) + 1, i, ActiveSheet.Name
     PaintTab i
     RegisterUndo "Tab Color"
 End Sub

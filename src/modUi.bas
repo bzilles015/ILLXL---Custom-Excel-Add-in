@@ -2,6 +2,8 @@ Attribute VB_Name = "modUi"
 
 Option Explicit
 
+Private StatusUntil As Date          ' when the latest FlashStatus message expires
+
 '  +=============================================================+
 '  |   I  L  L  X  L   --   The Illest Excel Add-In             |
 '  |   50+ Shortcuts  .  Zero Cost  .  All ILL                   |
@@ -37,14 +39,7 @@ Private LastErr   As String                      ' last error RunCmd caught
 Private Picked    As Variant                     ' UiPick result holder (see Keep)
 Private LastCmd   As String                      ' last command RunCmd started
 
-'==== Usage log (Q07): one CSV row per command in %APPDATA%\ILLXL\usage.csv ====
-Private Const USAGE_MAX_BYTES As Long = 1000000  ' ~10,000 rows, then usage.csv -> usage.old.csv
-Private UsageFor  As String                      ' log path the on/off flag was read for
-Private UsageOn   As Boolean
-Private UseStep   As String                      ' cycle step the command landed on ("3/6")
-Private UseDetail As String                      ' what the command noted (LogAction)
-Private UsePopups As Long                        ' dialogs shown while it ran
-Private UsePopup1 As String                      ' the first one's text
+'==== Running commands ====
 Private UseDepth  As Long                        ' >0 = running inside another command
 
 '------------------------------------------------------------------------------
@@ -178,7 +173,7 @@ Public Sub CycleStatus(ByVal what As String, ByVal stepIndex As Long, ByVal step
                        Optional ByVal detail As String = "")
     Dim msg As String
     msg = "ILLXL  " & what & "  " & (stepIndex + 1) & "/" & stepCount
-    UseStep = (stepIndex + 1) & "/" & stepCount
+    UsageStep (stepIndex + 1) & "/" & stepCount
     If Len(detail) > 0 Then msg = msg & "   " & detail
     FlashStatus msg
 End Sub
@@ -226,6 +221,10 @@ End Function
 ' Q04 - Shared guards
 '------------------------------------------------------------------------------
 
+' Which range helper? (all three keep a whole-column selection from meaning a million cells)
+'   WorkCells  - read / inspect: the used part; Nothing when it is all empty
+'   LoopCells  - format cell by cell: the selection, or its used part when huge; never Nothing
+'   WriteCells - write into every cell: the selection, or the used ROWS when huge
 ' The part of rng that can hold anything - a whole-column selection becomes
 ' just its used rows, so loops stay fast. Nothing when it's all empty.
 Public Function WorkCells(ByVal rng As Range) As Range
@@ -394,77 +393,19 @@ Private Function NextAnswer(ByVal fallback As Variant) As Variant
     Answers.Remove 1
 End Function
 
-'------------------------------------------------------------------------------
-' Q07 - Usage log  (%APPDATA%\ILLXL\usage.csv)
-'     One row per command: when, which, the cycle step it landed on, how many
-'     cells were selected, how long it took, how many dialogs it showed (and
-'     the first one's text), the command it ran inside (Command Search) and
-'     the address it noted. No cell values, no file or sheet names.
-'     Stays on this PC. Off:  [General] UsageLog=0  in settings.ini.
-'     tools/usage-report.py turns it into a summary.
-'------------------------------------------------------------------------------
-Private Sub UsageStart(ByRef t0 As Double, ByRef cells As Double)
-    t0 = Timer
-    UseStep = "": UseDetail = "": UsePopups = 0: UsePopup1 = ""
-    On Error Resume Next
-    If TypeName(Selection) = "Range" Then cells = Selection.CountLarge
+
+Public Sub FlashStatus(ByVal msg As String)
+    Application.StatusBar = msg
+    StatusUntil = Now + TimeSerial(0, 0, 4)
+    Application.OnTime StatusUntil, "'" & ThisWorkbook.Name & "'!ClearStatusTimed"
 End Sub
 
-' Commands call this through LogAction to say what they touched
-Public Sub UsageNote(ByVal detail As String)
-    UseDetail = Left$(detail, 60)
+' The timer from an older message must not wipe a newer one (quick key presses)
+Public Sub ClearStatusTimed()
+    If Now + TimeSerial(0, 0, 1) < StatusUntil Then Exit Sub
+    ClearStatus
 End Sub
 
-Private Sub UsagePopup(ByVal text As String)
-    UsePopups = UsePopups + 1
-    If UsePopups = 1 Then UsePopup1 = Left$(Replace(Replace(text, vbCr, " "), vbLf, " "), 80)
-End Sub
-
-Private Sub UsageWrite(ByVal cmd As String, ByVal cells As Double, ByVal t0 As Double, _
-                       ByVal via As String, ByVal errText As String)
-    Dim path As String, f As Integer, ms As Double, fresh As Boolean
-    On Error GoTo Done                              ' logging never breaks a command
-    path = UsageLogPath()
-    If path <> UsageFor Then                        ' read the switch once per settings folder
-        UsageFor = path
-        UsageOn = (AppSetting("General", "UsageLog", "1") <> "0")
-    End If
-    If Not UsageOn Then GoTo Done
-    If Len(Dir$(Left$(path, InStrRev(path, "\")), vbDirectory)) = 0 Then GoTo Done   ' no settings folder yet
-    If Len(Dir$(path)) > 0 Then
-        If FileLen(path) > USAGE_MAX_BYTES Then
-            Dim old As String
-            old = Left$(path, Len(path) - 4) & ".old.csv"
-            If Len(Dir$(old)) > 0 Then Kill old
-            Name path As old
-            fresh = True
-        End If
-    Else
-        fresh = True
-    End If
-    ms = (Timer - t0) * 1000#
-    If ms < 0 Then ms = ms + 86400000#              ' ran past midnight
-    f = FreeFile
-    Open path For Append As #f
-    If fresh Then Print #f, "timestamp,command,step,cells,ms,popups,first_popup,via,detail,error"
-    Print #f, Format$(Now, "yyyy-mm-dd hh:nn:ss") & "," & Csv(cmd) & "," & Csv(UseStep) & "," & _
-              cells & "," & Round(ms) & "," & UsePopups & "," & Csv(UsePopup1) & "," & _
-              Csv(via) & "," & Csv(UseDetail) & "," & Csv(Left$(errText, 80))
-Done:
-    On Error Resume Next
-    If f > 0 Then Close #f
-    UseStep = "": UseDetail = "": UsePopups = 0: UsePopup1 = ""
-End Sub
-
-Private Function Csv(ByVal s As String) As String
-    If InStr(s, ",") + InStr(s, """") + InStr(s, vbLf) + InStr(s, vbCr) > 0 Then
-        Csv = """" & Replace(Replace(Replace(s, """", """"""), vbCr, " "), vbLf, " ") & """"
-    Else
-        Csv = s
-    End If
-End Function
-
-' Re-read [General] UsageLog on the next command (after settings.ini changes)
-Public Sub UsageLogReset()
-    UsageFor = ""
+Public Sub ClearStatus()
+    If IsPerfMode() Then Application.StatusBar = PerfStatusText() Else Application.StatusBar = False
 End Sub

@@ -61,6 +61,14 @@ overrides the catalog default (blank = no shortcut).
 
 ## Source files
 
+- Where things live: `modCore` (small shared commands), `modUndo` (snapshot + Ctrl+Z), `modPerf` (Performance
+  Mode), `modCycle` (the Cycle engine: step position and restart-on-new-selection for every Cycle command),
+  `modNumFmt` (pure number-format string work), `modSettings` (the loaded cfg* view of the active preset),
+  `modPresets` (preset files, INI text, import/export, app settings), `modUi` (RunCmd, prompts, status bar),
+  `modUsage` (usage log), `modTestHooks` (entry points only tests call).
+- Adding a Cycle: `ni = CycleStart("Kind", count)`, apply step `ni`, then `CycleFinish` (status bar, usage
+  log, Ctrl+Z). A ribbon direct pick is `CycleStart "Kind", count, i`.
+
 - `src/` is the source of truth (UTF-8). build.ps1 converts it to Windows-1252 + CRLF for the VBA editor.
   `code/` and `Old/` are history: don't edit them.
 - Text files check out as CRLF (`.gitattributes`). Python that edits them: read with `newline=''` and

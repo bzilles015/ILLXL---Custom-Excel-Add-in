@@ -62,7 +62,7 @@ on any change. That is cruder: it refuses more often, but it never touches the w
 
 ## Size and risks
 
-- **Size:** about 300-400 lines of VBA, mostly in modCore, with no changes to the 46 call
+- **Size:** about 300-400 lines of VBA, mostly in modUndo (was modCore), with no changes to the 46 call
   sites. About 2-3 days including the tests above.
 - **Format fidelity:** `Range.Copy` brings back conditional formatting, data
   validation and notes. Copying conditional formatting back and forth fragments

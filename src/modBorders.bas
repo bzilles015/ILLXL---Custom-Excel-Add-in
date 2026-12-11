@@ -29,17 +29,11 @@ Option Explicit
 '------------------------------------------------------------------------------
 ' Steps come from the preset ([Borders] CycleSteps - Company: thin > none >
 ' medium > hairline). Restarts at step 1 when the selection changes.
-Private Sub CycleBorder(ByVal edge As XlBordersIndex, _
-                        ByRef index As Integer, _
-                        ByRef prevAddr As String, _
-                        ByVal edgeName As String)
+Private Sub CycleBorder(ByVal edge As XlBordersIndex, ByVal edgeName As String)
     If TypeName(Selection) <> "Range" Then Exit Sub         ' a shape / chart is selected
     BeginMacroWithUndo
-    If Selection.Address(False, False) <> prevAddr Then index = 0
-    prevAddr = Selection.Address(False, False)
-    
-    Dim idx As Integer, w As Long
-    idx = index Mod (UBound(cfgBorderSteps) + 1)
+    Dim idx As Long, w As Long
+    idx = CycleStart("Border" & edgeName, UBound(cfgBorderSteps) + 1)
     w = cfgBorderSteps(idx)                         ' preset [Borders] CycleSteps
     With Selection.Borders(edge)
         Select Case w
@@ -49,10 +43,8 @@ Private Sub CycleBorder(ByVal edge As XlBordersIndex, _
         End Select
     End With
 
-    index = index + 1
-    CycleStatus edgeName & " border", idx, UBound(cfgBorderSteps) + 1, BorderStepName(w)
-    LogAction "Bdr" & edgeName & "Cyc" & (idx + 1), prevAddr
-    RegisterUndo edgeName & " Border"
+    CycleFinish "Border" & edgeName, edgeName & " border", idx, UBound(cfgBorderSteps) + 1, BorderStepName(w), _
+                "Bdr" & edgeName & "Cyc" & (idx + 1), edgeName & " Border"
 End Sub
 
 ' Plain name of a border step, for the status bar
@@ -72,28 +64,28 @@ End Function
 ' B01 – BorderTop  (Ctrl+Alt+Shift+Up)
 '------------------------------------------------------------------------------
 Sub BorderTop()
-    CycleBorder xlEdgeTop, BorderTopIndex, PrevTopAddress, "Top"
+    CycleBorder xlEdgeTop, "Top"
 End Sub
 
 '------------------------------------------------------------------------------
 ' B02 – BorderBottom  (Ctrl+Alt+Shift+Down)
 '------------------------------------------------------------------------------
 Sub BorderBottom()
-    CycleBorder xlEdgeBottom, BorderBottomIndex, PrevBottomAddress, "Bottom"
+    CycleBorder xlEdgeBottom, "Bottom"
 End Sub
 
 '------------------------------------------------------------------------------
 ' B03 – BorderLeft  (Ctrl+Alt+Shift+Left)
 '------------------------------------------------------------------------------
 Sub BorderLeft()
-    CycleBorder xlEdgeLeft, BorderLeftIndex, PrevLeftAddress, "Left"
+    CycleBorder xlEdgeLeft, "Left"
 End Sub
 
 '------------------------------------------------------------------------------
 ' B04 – BorderRight  (Ctrl+Alt+Shift+Right)
 '------------------------------------------------------------------------------
 Sub BorderRight()
-    CycleBorder xlEdgeRight, BorderRightIndex, PrevRightAddress, "Right"
+    CycleBorder xlEdgeRight, "Right"
 End Sub
 
 '------------------------------------------------------------------------------

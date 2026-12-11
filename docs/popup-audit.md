@@ -1,5 +1,7 @@
 # Popup audit (#4)
 
+> Line numbers below predate the module split: modCore undo and Performance Mode code is now in modUndo and modPerf; modSettings preset-file and import/export code is in modPresets.
+
 **Status: section C applied 2026-11-30** (Bruce OK'd). The 12 notifications now go through
 `UiNote` (modUi): status bar, plus a beep when the command did nothing. Sections A and B stay dialogs.
 

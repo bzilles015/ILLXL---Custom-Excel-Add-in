@@ -720,6 +720,67 @@ try {
     Check "Notes: usage log counts no dialog"    (($last.command -eq 'InsertCAGR') -and ($last.popups -eq '0')) ($last | Out-String)
 
     $wb.Close($false)
+
+    # modNumFmt: pure format-string work, no cells involved
+    function Adj($f, $d) { $xl.Run($tag + "AdjustFormatDecimals", $f, [int]$d) }
+    Check "NumFmt: add decimal"            ((Adj '#,##0' 1) -eq '#,##0.0')
+    Check "NumFmt: percent, one step"      ((Adj '0%' 5) -eq '0.0%')
+    Check "NumFmt: remove decimal"         ((Adj '#,##0.00' -1) -eq '#,##0.0')
+    Check "NumFmt: all sections adjusted"  ((Adj '#,##0_);(#,##0);"--";@' 1) -eq '#,##0.0_);(#,##0.0);"--";@')
+    Check "NumFmt: literal section kept"   ((Adj '"n/a"' 1) -eq '"n/a"')
+    Check "NumFmt: semicolon in quotes"    ((Adj '0;"a;b"' 1) -eq '0.0;"a;b"')
+
+    # modCycle: position, restart, reset, failed presses (text case = Title > lower > UPPER)
+    $wb = $xl.Workbooks.Add(); $wb.Activate()
+    $cy = $wb.Worksheets.Add(); $cy.Name = "Cyc"
+    $cy.Range("A1").Value2 = "hello world"
+    Sel $cy "A1"; Run "CycleTextCase"
+    Check "Cycle: first press = step 1"        ($cy.Range("A1").Value2 -eq "Hello World")
+    Run "CycleTextCase"
+    Check "Cycle: second press = step 2"       ($cy.Range("A1").Value2 -eq "hello world")
+    Sel $cy "B1"; Sel $cy "A1"; Run "CycleTextCase"
+    Check "Cycle: new selection restarts"      ($cy.Range("A1").Value2 -eq "Hello World")
+    $cy.Range("A1").Value2 = "hello world"; Run "CycleTextCase"
+    Check "Cycle: same selection continues"    ($cy.Range("A1").Value2 -eq "hello world")
+    $cy.Range("A1").Value2 = "hello world"
+    [void]$xl.Run($tag + "LoadSettings")
+    Run "CycleTextCase"
+    Check "Cycle: preset reload restarts"      ($cy.Range("A1").Value2 -eq "Hello World")
+
+    # a press that fails must not use up its step
+    $cy.Range("A2").Value2 = "hello world"
+    Sel $cy "A2"; $cy.Protect()
+    [void](RunV "RunCmd" "CycleTextCase")
+    $cy.Unprotect()
+    Check "Cycle: failed press changed nothing" ($cy.Range("A2").Value2 -eq "hello world")
+    Run "CycleTextCase"
+    Check "Cycle: press after a failure retries the same step" ($cy.Range("A2").Value2 -eq "Hello World") $cy.Range("A2").Value2
+
+    # each border edge keeps its own position
+    Sel $cy "D4"; Run "BorderTop"; Run "BorderTop"; Run "BorderBottom"
+    Check "Cycle: border edges are independent" ($cy.Range("D4").Borders(9).LineStyle -ne $NONE)
+
+    # tab color: the position follows the sheet
+    $t1 = $wb.Worksheets.Add(); $t2 = $wb.Worksheets.Add()
+    Sel $t1 "A1"; Run "CycleTabColor"; $c1 = "$($t1.Tab.ColorIndex)|$($t1.Tab.Color)"
+    Sel $t2 "A1"; Run "CycleTabColor"; $c2 = "$($t2.Tab.ColorIndex)|$($t2.Tab.Color)"
+    Check "Cycle: tab color restarts on another sheet" ($c1 -eq $c2) "$c1 vs $c2"
+    Run "CycleTabColor"
+    Check "Cycle: tab color steps on the same sheet" ("$($t2.Tab.ColorIndex)|$($t2.Tab.Color)" -ne $c2)
+
+    # a ribbon pick sets the position: the next key press carries on after it
+    $tab = { param($w) "$($w.Tab.ColorIndex)|$($w.Tab.Color)" }
+    Sel $t1 "A1"; [void]$xl.Run($tag + "ApplyTabColorAt", 1); Run "CycleTabColor"; $afterKey = & $tab $t1
+    Sel $t2 "A1"; [void]$xl.Run($tag + "ApplyTabColorAt", 2); $step3 = & $tab $t2
+    Check "Cycle: key press after a tab color pick = next step" ($afterKey -eq $step3) "$afterKey vs $step3"
+    $cy.Range("F1").Value2 = 1
+    Sel $cy "F1"; [void]$xl.Run($tag + "ApplyHeaderAt", 0); Run "CycleHeaderStyle"; $h1 = $cy.Range("F1").Interior.Color
+    [void]$xl.Run($tag + "ApplyHeaderAt", 1); $h2 = $cy.Range("F1").Interior.Color
+    Check "Cycle: key press after a header pick = next step" ($h1 -eq $h2) "$h1 vs $h2"
+    Sel $cy "G1"; [void]$xl.Run($tag + "ApplyInputAt", 0); Run "CycleInputStyle"; $i1 = $cy.Range("G1").Interior.Color
+    [void]$xl.Run($tag + "ApplyInputAt", 1); $i2 = $cy.Range("G1").Interior.Color
+    Check "Cycle: key press after an input pick = next step" ($i1 -eq $i2) "$i1 vs $i2"
+    $wb.Close($false)
 } catch {
     "ERROR: $($_.Exception.Message)"; $script:fail++
 } finally {

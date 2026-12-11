@@ -1,0 +1,191 @@
+Attribute VB_Name = "modUndo"
+
+Option Explicit
+
+'==============================================================================
+' Module: modUndo
+' Purpose: ILLXL undo: snapshot before a command, restore on Ctrl+Z.
+'==============================================================================
+
+'==== Constants ====
+Private Const MAX_UNDO_CELLS As Long = 5000
+Private Const UNDO_SHEET As String = "_Undo"           ' scratch sheet inside the add-in
+
+'------------------------------------------------------------------------------
+' Undo Buffer
+'   Contents (value or formula) are kept per cell in UndoBuffer.
+'   Formatting (fill, font, borders, number format, alignment, CF) is kept
+'   as a copy of the range on the add-in's hidden _Undo sheet.
+'   The buffer remembers its own sheet, so Ctrl+Z still lands on the right
+'   sheet after you switch tabs.
+'------------------------------------------------------------------------------
+Private Type CellState
+    Address      As String
+    Value        As Variant
+    Formula      As String
+    SpillChild   As Boolean      ' cell filled by a dynamic-array spill - leave empty on undo
+End Type
+Private UndoBuffer()    As CellState
+Private UndoBufferCount As Long
+Private UndoReady       As Boolean          ' True only when the buffer matches the last action
+Private UndoSheet       As Object           ' Worksheet (or Chart sheet) the buffer belongs to
+Private UndoRange       As Range            ' captured cells (all areas); Nothing = tab only
+Private UndoHasFormats  As Boolean          ' False on filtered sheets (Excel copies visible rows only)
+Private UndoTabNone     As Boolean          ' tab had no color before the action
+Private UndoTabColor    As Long
+
+'------------------------------------------------------------------------------
+' C01 - BeginMacroWithUndo
+'     Snapshot the cells a macro is about to change. Defaults to the
+'     selection; pass Target when a macro writes outside it (e.g. headers).
+'     Also remembers the sheet tab color. Over MAX_UNDO_CELLS: no snapshot,
+'     and RegisterUndo then skips, so Ctrl+Z can never replay an old action.
+'------------------------------------------------------------------------------
+Sub BeginMacroWithUndo(Optional ByVal Target As Range)
+    EnsureSettings                                  ' presets loaded (e.g. after a VBA reset)
+    UndoReady = False                               ' disarm any older snapshot
+    UndoBufferCount = 0
+    Set UndoRange = Nothing
+
+    On Error GoTo Fail
+    Set UndoSheet = ActiveSheet
+    UndoTabNone = (UndoSheet.Tab.ColorIndex = xlColorIndexNone)
+    If Not UndoTabNone Then UndoTabColor = UndoSheet.Tab.Color
+
+    If Target Is Nothing Then
+        If TypeName(Selection) = "Range" Then Set Target = Selection
+    End If
+    If Not Target Is Nothing Then
+        If Target.Cells.CountLarge > MAX_UNDO_CELLS Then
+            FlashStatus "ILLXL: over " & Format$(MAX_UNDO_CELLS, "#,##0") & " cells - this action can't be undone with Ctrl+Z."
+            Exit Sub
+        End If
+        Set UndoSheet = Target.Worksheet
+
+        '-- 1) Formatting: copy each area to the same address on _Undo
+        '      (skipped on filtered sheets - contents are still undone)
+        Dim scratch As Worksheet, area As Range, c As Range
+        Set scratch = ThisWorkbook.Worksheets(UNDO_SHEET)
+        scratch.Cells.Clear
+        UndoHasFormats = Not UndoSheet.FilterMode
+        If UndoHasFormats Then
+            For Each area In Target.Areas
+                area.Copy Destination:=scratch.Range(area.Address)
+            Next area
+            scratch.Cells.ClearContents             ' keep the formats, drop copied formulas
+        End If
+
+        '-- 2) Contents: formula or value for every cell
+        ReDim UndoBuffer(1 To CLng(Target.Cells.CountLarge))
+        For Each c In Target.Cells
+            UndoBufferCount = UndoBufferCount + 1
+            With UndoBuffer(UndoBufferCount)
+                .Address = c.Address
+                .SpillChild = IsSpillChild(c)
+                If c.HasFormula Then
+                    .Formula = FormulaOf(c)
+                Else
+                    .Formula = ""
+                    .Value = c.Value2
+                End If
+            End With
+        Next c
+        Set UndoRange = Target
+    End If
+
+    UndoReady = True
+    Exit Sub
+Fail:
+    UndoReady = False
+    UndoBufferCount = 0
+End Sub
+
+'------------------------------------------------------------------------------
+' C02 - RegisterUndo
+'     Wires Ctrl+Z to UndoLastAction - only when a fresh snapshot exists.
+'------------------------------------------------------------------------------
+Sub RegisterUndo(ByVal MacroName As String)
+    If Not UndoReady Then Exit Sub
+    Application.OnUndo "Undo " & MacroName, _
+        "'" & ThisWorkbook.Name & "'!UndoLastAction"
+End Sub
+
+'------------------------------------------------------------------------------
+' C03 - UndoLastAction
+'     Puts back formatting, then contents, then the tab color.
+'------------------------------------------------------------------------------
+Sub UndoLastAction()
+    If Not UndoReady Then Exit Sub
+    UndoReady = False                               ' one undo per snapshot
+
+    Dim scratch As Worksheet, area As Range, c As Range, i As Long
+    On Error GoTo Gone
+    Dim probe As String: probe = UndoSheet.Name     ' errors if the workbook was closed
+    On Error GoTo 0
+    Application.ScreenUpdating = False
+
+    If Not UndoRange Is Nothing Then
+        '-- 1) Formatting back (this also empties the cells)
+        Set scratch = ThisWorkbook.Worksheets(UNDO_SHEET)
+        On Error Resume Next                        ' e.g. part of a legacy array formula
+        If UndoHasFormats Then
+            For Each area In UndoRange.Areas
+                scratch.Range(area.Address).Copy Destination:=area
+            Next area
+        End If
+
+        '-- 2) Contents back
+        For i = 1 To UndoBufferCount
+            With UndoBuffer(i)
+                Set c = UndoSheet.Range(.Address)
+                If .SpillChild Then
+                    ' leave empty so the parent formula can spill again
+                ElseIf Len(.Formula) > 0 Then
+                    SetFormula c, .Formula
+                ElseIf IsEmpty(.Value) Then
+                    If Not UndoHasFormats Then c.ClearContents  ' (the format copy already emptied it)
+                Else
+                    c.Value2 = .Value
+                    ' text that looks like a number ("00123") must stay text
+                    If VarType(.Value) = vbString And VarType(c.Value2) <> vbString Then
+                        c.Value2 = "'" & .Value
+                    End If
+                End If
+            End With
+        Next i
+        On Error GoTo 0
+    End If
+
+    '-- 3) Tab color back
+    On Error Resume Next
+    If UndoTabNone Then
+        UndoSheet.Tab.ColorIndex = xlColorIndexNone
+    Else
+        UndoSheet.Tab.Color = UndoTabColor
+    End If
+    On Error GoTo 0
+
+    ThisWorkbook.Worksheets(UNDO_SHEET).Cells.Clear
+    UndoBufferCount = 0
+    Exit Sub
+Gone:
+    UiNote "Nothing to undo - the sheet from the last ILLXL action is closed", True
+End Sub
+
+'--- Undo helpers -------------------------------------------------------------
+Private Function IsSpillChild(ByVal c As Range) As Boolean
+    On Error Resume Next                            ' HasSpill needs Excel 365
+    If c.HasSpill Then IsSpillChild = (c.SpillParent.Address <> c.Address)
+End Function
+
+Public Function FormulaOf(ByVal c As Range) As String
+    On Error Resume Next
+    FormulaOf = c.Formula2                          ' keeps dynamic arrays intact (365)
+    If Err.Number <> 0 Then FormulaOf = c.Formula   ' older Excel
+End Function
+
+Public Sub SetFormula(ByVal c As Range, ByVal f As String)
+    On Error Resume Next
+    c.Formula2 = f
+    If Err.Number <> 0 Then Err.Clear: c.Formula = f
+End Sub

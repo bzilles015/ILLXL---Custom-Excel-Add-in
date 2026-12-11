@@ -13,9 +13,16 @@ Tired of paying $125–360/year for WST Macros or Macabacus? ILLXL is a free, op
 
 | Module | What It Does |
 |---|---|
-| **modCore** | Performance mode, undo engine, navigate to blanks/errors, absolute/relative refs |
-| **modUi** | Command Search, safe command runner, prompts |
-| **modSettings** | Presets - loads every list, color and key from a shareable `.ini` file |
+| **modCore** | Navigate to blanks/errors, absolute/relative refs, clean up styles, usage-log notes |
+| **modUndo** | Undo engine - snapshots before a command, restores on Ctrl+Z |
+| **modPerf** | Performance mode |
+| **modCycle** | The shared "press again for the next step" engine behind every Cycle command |
+| **modUi** | Command Search, safe command runner, prompts, status bar |
+| **modUsage** | Usage log (stays on your PC) |
+| **modSettings** | The loaded settings - every list, color and key from the active preset |
+| **modPresets** | Preset files - reading and writing the shareable `.ini` files, import/export |
+| **modNumFmt** | Number-format text work (adjust decimals) |
+| **modTestHooks** | Entry points only the tests use |
 | **modFormatCycles** | Cycle number, date, currency, percent formats. Adjust decimals. Scale. Toggle sign. |
 | **modFormulas** | CAGR, % change, equals-left, growth rate, quick SUM/AVERAGE |
 | **modStyles** | Auto-color, font/fill/color cycles, input styles, header styles, indent, zero-check CF |
