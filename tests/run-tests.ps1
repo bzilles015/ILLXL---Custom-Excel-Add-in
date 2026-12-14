@@ -721,6 +721,8 @@ try {
 
     $wb.Close($false)
 
+    . "$PSScriptRoot/bridge-cases.ps1"
+
     # modNumFmt: pure format-string work, no cells involved
     function Adj($f, $d) { $xl.Run($tag + "AdjustFormatDecimals", $f, [int]$d) }
     Check "NumFmt: add decimal"            ((Adj '#,##0' 1) -eq '#,##0.0')
@@ -790,3 +792,4 @@ try {
     Remove-Item $root -Recurse -Force -EA SilentlyContinue
 }
 "`n$($script:pass) passed, $($script:fail) failed"
+

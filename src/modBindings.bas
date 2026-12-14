@@ -190,6 +190,8 @@ Private Sub LoadCatalog()
         "Multiply by 100 (0.05 -> 5).", "Ctrl+Alt+Shift+2"
 
     '==== modFormulas (Mxx) ===================================================
+    Cmd "BuildBridge", "Formulas", "Build Bridge", _
+        "Select Forecast then Actual, then choose a blank top-left cell. Enter signed drivers. Other reconciles the difference."
     Cmd "InsertCAGR", "Formulas", "Insert CAGR", _
         "=(End/Begin)^(1/n)-1. Pick the two cells; n = end year minus start year.", "Ctrl+Alt+Shift+C"
     Cmd "InsertPercentChange", "Formulas", "Insert % Change", _

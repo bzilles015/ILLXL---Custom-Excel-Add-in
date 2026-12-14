@@ -76,9 +76,9 @@ overrides the catalog default (blank = no shortcut).
 - ILLXL is American English everywhere (code, README, PDF). `tools/check-spelling.py` enforces it.
 - README shortcut tables and the shortcut PDF are generated (`tools/make-readme.py`, `tools/make-pdf.py`)
   from `src/modBindings.bas` + `presets/*.ini`. Edit the sources, then regenerate.
-- Ribbon: `src/ribbon.xml` is injected after the build by `tools/inject_ribbon.py`; icons come from
-  `tools/make-icons.ps1`. The user runs Office in dark mode with the ribbon collapsed, so icons must read
-  on dark.
+- Ribbon: `src/ribbon.xml` is injected after the build by `tools/inject_ribbon.py`; icons are the PNGs in
+  `assets/icons/` (drawn 12-14 outside the repo; there is no generator script). The user runs Office in
+  dark mode with the ribbon collapsed, so icons must read on dark.
 
 ## VBA gotchas
 

@@ -31,6 +31,8 @@ Private UndoReady       As Boolean          ' True only when the buffer matches 
 Private UndoSheet       As Object           ' Worksheet (or Chart sheet) the buffer belongs to
 Private UndoRange       As Range            ' captured cells (all areas); Nothing = tab only
 Private UndoHasFormats  As Boolean          ' False on filtered sheets (Excel copies visible rows only)
+Private UndoBridge As Boolean
+Private UndoWidths(1 To 2) As Double       ' only Build Bridge widens blank columns
 Private UndoTabNone     As Boolean          ' tab had no color before the action
 Private UndoTabColor    As Long
 
@@ -46,6 +48,9 @@ Sub BeginMacroWithUndo(Optional ByVal Target As Range)
     UndoReady = False                               ' disarm any older snapshot
     UndoBufferCount = 0
     Set UndoRange = Nothing
+    UndoBridge = False
+    UndoWidths(1) = 0
+    UndoWidths(2) = 0
 
     On Error GoTo Fail
     Set UndoSheet = ActiveSheet
@@ -101,6 +106,22 @@ Fail:
 End Sub
 
 '------------------------------------------------------------------------------
+Public Function BeginBridgeUndo(ByVal target As Range) As Boolean
+    BeginMacroWithUndo target
+    BeginBridgeUndo = UndoReady And UndoHasFormats
+    UndoBridge = BeginBridgeUndo
+    If Not BeginBridgeUndo Then UndoReady = False
+End Function
+
+Public Sub WidenBridgeColumn(ByVal position As Long, ByVal minWidth As Double)
+    With UndoRange.Columns(position).EntireColumn
+        If .ColumnWidth >= minWidth Then Exit Sub
+        If Application.CountA(.Cells) <> 0 Then Exit Sub
+        UndoWidths(position) = .ColumnWidth
+        .ColumnWidth = minWidth
+    End With
+End Sub
+
 ' C02 - RegisterUndo
 '     Wires Ctrl+Z to UndoLastAction - only when a fresh snapshot exists.
 '------------------------------------------------------------------------------
@@ -122,6 +143,8 @@ Sub UndoLastAction()
     On Error GoTo Gone
     Dim probe As String: probe = UndoSheet.Name     ' errors if the workbook was closed
     On Error GoTo 0
+    Dim previousScreen As Boolean
+    previousScreen = Application.ScreenUpdating
     Application.ScreenUpdating = False
 
     If Not UndoRange Is Nothing Then
@@ -129,10 +152,17 @@ Sub UndoLastAction()
         Set scratch = ThisWorkbook.Worksheets(UNDO_SHEET)
         On Error Resume Next                        ' e.g. part of a legacy array formula
         If UndoHasFormats Then
+            ' Excel can keep conditional formatting after Copy Destination.
+            ' A bridge target is guaranteed to have no preexisting rules.
+            If UndoBridge Then UndoRange.FormatConditions.Delete
             For Each area In UndoRange.Areas
                 scratch.Range(area.Address).Copy Destination:=area
             Next area
         End If
+
+        For i = 1 To 2
+            If UndoWidths(i) > 0 Then UndoRange.Columns(i).EntireColumn.ColumnWidth = UndoWidths(i)
+        Next i
 
         '-- 2) Contents back
         For i = 1 To UndoBufferCount
@@ -163,6 +193,7 @@ Sub UndoLastAction()
     Else
         UndoSheet.Tab.Color = UndoTabColor
     End If
+    Application.ScreenUpdating = previousScreen
     On Error GoTo 0
 
     ThisWorkbook.Worksheets(UNDO_SHEET).Cells.Clear

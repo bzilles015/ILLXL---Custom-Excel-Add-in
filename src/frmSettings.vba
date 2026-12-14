@@ -69,6 +69,8 @@ Private Dirty   As Boolean
 Private ClrRow  As Long                 ' color row the palette writes to
 Private KeyMacros As Variant            ' macro name per row of lstKeys
 Private PaletteHex As Variant
+Private DarkSettings As Boolean
+Private KeyIssuesOnly As Boolean
 
 '==== Test hooks (SelfTest) ====
 Public Quiet As Boolean                 ' no message boxes / input boxes
@@ -79,6 +81,7 @@ Public QuietText As String
 ' OPEN / CLOSE
 '==============================================================================
 Private Sub UserForm_Initialize()
+    DarkSettings = (AppSetting("General", "SettingsTheme", "Light") = "Dark")
     InitTheme
     BuildUi
     LoadEdit ActivePreset
@@ -116,6 +119,12 @@ Public Sub OnUi(ByVal id As String, ByVal evt As String)
 
     Select Case id
         '---- footer
+        Case "btnTheme":      ToggleTheme
+        Case "txtKeySearch":  RefreshKeys 0
+        Case "btnIssues"
+            KeyIssuesOnly = Not KeyIssuesOnly
+            BtnCap("btnIssues").Caption = IIf(KeyIssuesOnly, "Show all", "Conflicts only")
+            RefreshKeys 0
         Case "btnSave":       SaveEdits
         Case "btnClose":      If ConfirmLeave() Then Unload Me
         '---- presets
@@ -195,12 +204,69 @@ Private Sub InitTheme()
     cSide = RGB(17, 24, 39):        cSideSel = RGB(31, 41, 55):   cSideText = RGB(209, 213, 219)
     cBtnHover = RGB(239, 246, 255): cError = RGB(220, 38, 38):    cWarn = RGB(217, 119, 6)
     cOk = RGB(22, 163, 74)
+    If DarkSettings Then
+        cBg = RGB(28, 37, 51): cText = RGB(230, 238, 251): cMuted = RGB(173, 189, 212)
+        cLine = RGB(75, 90, 112): cSoft = RGB(38, 51, 71): cBtnHover = RGB(36, 59, 91)
+        cError = RGB(255, 145, 145): cWarn = RGB(255, 195, 102): cOk = RGB(105, 223, 179)
+    End If
     PaletteHex = Split( _
         "#FFFFFF #000000 #E7E6E6 #44546A #4472C4 #ED7D31 #A5A5A5 #FFC000 #5B9BD5 #70AD47 " & _
         "#C00000 #FF0000 #FFC000 #FFFF00 #92D050 #00B050 #00B0F0 #0070C0 #002060 #7030A0 " & _
         "#FFFFCC #FFF2CC #FCE4D6 #FFCC99 #FFC7CE #C6EFCE #DDEBF7 #D9E1F2 #EDEDED #D9D9D9 " & _
         "#0000FF #0070C0 #008000 #00B0B0 #0085B2 #7F7F7F #1F4E79 #00008B #112547 #0D2535 " & _
         "#1F3864 #44546A #F8F4EC #F2F2F2 #BFBFBF #808080 #595959 #FFFF99 #A6A6A6 #FF00FF", " ")
+End Sub
+
+Private Function ThemeColors() As Variant
+    ThemeColors = Array(cBg, cText, cMuted, cLine, cSoft, cBtnHover, cError, cWarn, cOk)
+End Function
+
+Private Function ThemeColor(ByVal value As Long, ByVal oldColors As Variant, ByVal colors As Variant) As Long
+    Dim i As Long
+    ThemeColor = value
+    For i = 0 To UBound(colors)
+        If oldColors(i) = value Then ThemeColor = colors(i): Exit Function
+    Next i
+End Function
+
+Private Sub PaintThemeControls(ByVal container As Object, ByVal oldColors As Variant, ByVal colors As Variant)
+    Dim c As Object
+    For Each c In container.Controls
+        Select Case TypeName(c)
+            Case "Frame"
+                c.BackColor = cBg
+                PaintThemeControls c, oldColors, colors
+            Case "TextBox", "ListBox", "ComboBox"
+                c.BackColor = cBg: c.ForeColor = cText: c.BorderColor = cLine
+            Case "Label"
+                If c.BackStyle = fmBackStyleOpaque And c.BackColor <> cSide Then c.BackColor = ThemeColor(c.BackColor, oldColors, colors)
+                If c.ForeColor <> vbWhite Then c.ForeColor = ThemeColor(c.ForeColor, oldColors, colors)
+        End Select
+    Next c
+End Sub
+
+Private Sub ToggleTheme()
+    Dim oldColors As Variant, colors As Variant, k As Variant
+    oldColors = ThemeColors()
+    If Not Quiet Then SetAppSetting "General", "SettingsTheme", IIf(DarkSettings, "Light", "Dark")
+    DarkSettings = Not DarkSettings
+    InitTheme
+    colors = ThemeColors()
+    Me.BackColor = cBg
+    PaintThemeControls Me, oldColors, colors
+    BtnCap("btnTheme").Caption = IIf(DarkSettings, "Light mode", "Dark mode")
+    For Each k In BtnBg.Keys
+        PaintButton CStr(k), False
+    Next k
+    Ctl("lblEditing").ForeColor = vbWhite
+    For k = 0 To UBound(PaletteHex)
+        PaintSwatch "pal:" & k, PaletteHex(k)
+    Next k
+    For k = 0 To 2
+        PaintSwatch "swa:" & k, Ctl("hex:" & k).Text
+    Next k
+    SetColorRow ClrRow
+    ColorPreview
 End Sub
 
 Private Sub BuildUi()
@@ -223,6 +289,7 @@ Private Sub BuildUi()
     For i = 0 To UBound(navs)
         NewButton Me, "nav:" & Split(navs(i), "|")(0), Split(navs(i), "|")(1), 0, 76 + i * 30, SIDE_W, 28, "N"
     Next i
+    NewButton Me, "btnTheme", IIf(DarkSettings, "Light mode", "Dark mode"), 18, 280, 112, 23
     NewLabel Me, "EDITING", 19, FH - 58, SIDE_W - 20, 12, 7.5, True, cMuted
     Set Ctl("lblEditing") = NewLabel(Me, "", 19, FH - 44, SIDE_W - 24, 30, 9.5, True, RGB(255, 255, 255))
 
@@ -333,7 +400,10 @@ Private Sub BuildTagsPage(ByVal pg As Object)
 End Sub
 
 Private Sub BuildKeysPage(ByVal pg As Object)
-    Set Ctl("lstKeys") = NewList(pg, "lstKeys", 0, 0, CW, 222, 3, "70;250;140")
+    NewLabel pg, "Search", 0, 4, 45, 16, 9, True
+    Set Ctl("txtKeySearch") = NewText(pg, "txtKeySearch", 46, 0, 315, 21)
+    NewButton pg, "btnIssues", "Conflicts only", 368, 0, 118, 21
+    Set Ctl("lstKeys") = NewList(pg, "lstKeys", 0, 28, CW, 194, 5, "70;192;137;65;0")
     Set Ctl("lblKeyCmd") = NewLabel(pg, "Pick a command above", 0, 230, CW, 16, 10, True)
     NewLabel pg, "New shortcut - click the box, then press the keys (Ctrl and/or Alt + a key)", _
              0, 250, CW, 14, 8.5, False, cMuted
@@ -370,11 +440,11 @@ Private Sub ShowPage(ByVal key As String)
     titles = Array("presets|Presets", "formats|Number Formats", "colors|Colors & Styles", _
                    "fonts|Fonts & Borders", "tags|Tags & Headers", "keys|Shortcuts")
     subs = Array("Up to 10. The active preset drives every shortcut. Click one to edit it.", _
-                 "Each press of the shortcut moves to the next format in the list.", _
-                 "Cycle colors, input and header styles, and the Auto-Color convention.", _
-                 "Which fonts and border weights the cycles step through.", _
+                 "Drag to reorder the cycle. Each press moves to the next format.", _
+                 "Drag to reorder colors and styles. Preview edits on sample financial rows.", _
+                 "Drag to reorder fonts and border weights or use the Up and Down buttons.", _
                  "Unit tag cycles, header defaults and keys ILLXL switches off.", _
-                 "Click a command, then press the new key combination.")
+                 "Search by command or shortcut. Excel means an existing Excel shortcut will be replaced.")
     For idx = 0 To UBound(titles)
         If Split(titles(idx), "|")(0) = key Then
             Ctl("lblTitle").Caption = Split(titles(idx), "|")(1)
@@ -474,6 +544,7 @@ Private Function NewList(ByVal parent As Object, ByVal id As String, ByVal l As 
     Set c = parent.Controls.Add("Forms.ListBox.1")
     With c
         .Left = l: .Top = t: .Width = w: .Height = h
+        .BackColor = cBg
         .SpecialEffect = fmSpecialEffectFlat: .BorderStyle = fmBorderStyleSingle: .BorderColor = cLine
         .Font.Name = "Segoe UI": .Font.Size = 9: .ForeColor = cText
         .ColumnCount = cols
@@ -489,6 +560,7 @@ Private Function NewText(ByVal parent As Object, ByVal id As String, ByVal l As 
     Set c = parent.Controls.Add("Forms.TextBox.1")
     With c
         .Left = l: .Top = t: .Width = w: .Height = h
+        .BackColor = cBg
         .SpecialEffect = fmSpecialEffectFlat: .BorderStyle = fmBorderStyleSingle: .BorderColor = cLine
         .Font.Name = "Segoe UI": .Font.Size = 9: .ForeColor = cText
         .MultiLine = multi: .WordWrap = multi
@@ -503,6 +575,7 @@ Private Function NewCombo(ByVal parent As Object, ByVal id As String, ByVal l As
     Set c = parent.Controls.Add("Forms.ComboBox.1")
     With c
         .Left = l: .Top = t: .Width = w: .Height = 20
+        .BackColor = cBg
         .SpecialEffect = fmSpecialEffectFlat: .BorderStyle = fmBorderStyleSingle: .BorderColor = cLine
         .Font.Name = "Segoe UI": .Font.Size = 9: .ForeColor = cText
         .Style = IIf(editable, fmStyleDropDownCombo, fmStyleDropDownList)
@@ -760,6 +833,43 @@ Private Sub FormatRemove()
     MarkDirty
 End Sub
 
+Public Sub DropCycleRow(ByVal id As String, ByVal fromRow As Long, ByVal toRow As Long)
+    Dim sec As String, a As Variant, v As Variant, i As Long, delta As Long
+    If Busy Or fromRow = toRow Or fromRow < 0 Or toRow < 0 Then Exit Sub
+    Select Case id
+        Case "lstFmt": sec = FmtSection()
+        Case "lstFonts": sec = "Fonts"
+        Case "lstClr"
+            If Not ClrIsList() Then Exit Sub
+            sec = ClrSection()
+        Case "lstBorders": sec = "Borders"
+        Case Else: Exit Sub
+    End Select
+    If sec = "Borders" Then
+        a = Split(IniGet(Ed, sec, "CycleSteps", "thin,none,medium,hairline"), ",")
+    Else
+        a = SectionList(Ed, sec)
+    End If
+    If fromRow > UBound(a) Or toRow > UBound(a) Then Exit Sub
+    v = a(fromRow): delta = Sgn(toRow - fromRow)
+    For i = fromRow To toRow - delta Step delta
+        a(i) = a(i + delta)
+    Next i
+    a(toRow) = v
+    If sec = "Borders" Then
+        IniSet Ed, sec, "CycleSteps", Join(a, ",")
+    Else
+        SetSectionList Ed, sec, a
+    End If
+    Select Case id
+        Case "lstFmt": RefreshFormats toRow
+        Case "lstClr": RefreshColors toRow
+        Case "lstFonts": RefreshFonts toRow
+        Case "lstBorders": RefreshBorders toRow
+    End Select
+    MarkDirty
+End Sub
+
 Private Sub FormatMove(ByVal delta As Long)
     Dim i As Long, items As Variant
     i = Ctl("lstFmt").ListIndex
@@ -978,9 +1088,11 @@ Private Sub ColorPreview()
     Dim lbl As MSForms.Label, c0 As Long, c1 As Long, c2 As Long, h0 As String
     Set lbl = Ctl("lblClrPrev")
     h0 = LCase$(Trim$(Ctl("hex:0").Text))
-    lbl.BackStyle = fmBackStyleOpaque: lbl.BackColor = cBg: lbl.ForeColor = cText
+    lbl.BackStyle = fmBackStyleOpaque: lbl.BackColor = vbWhite: lbl.ForeColor = RGB(22, 34, 52)
     lbl.BorderStyle = fmBorderStyleSingle: lbl.BorderColor = cLine
-    lbl.Font.Bold = False: lbl.Caption = vbLf & "1,234.56     Revenue"
+    lbl.Font.Bold = False: lbl.Font.Name = "Consolas": lbl.Font.Size = 9
+    lbl.Caption = vbLf & "Revenue    31,500   35,280" & vbLf & "Growth      12.5%    12.0%"
+    If ClrKind() = 4 Or ClrKind() = 7 Then lbl.Caption = vbLf & "USD ('000)   FY25A    FY26E"
     Call HexToColor(Ctl("hex:0").Text, c0): Call HexToColor(Ctl("hex:1").Text, c1)
     Call HexToColor(Ctl("hex:2").Text, c2)
     Select Case ClrKind()
@@ -1148,38 +1260,90 @@ Private Sub BoundTextChanged(ByVal id As String)
     Dim p As Variant
     p = Split(id, ":")
     IniSet Ed, p(1), p(2), Replace(Replace(Ctl(id).Text, vbCr, " "), vbLf, " ")
+    If p(2) = "DisabledKeys" Then RefreshKeys 0
     MarkDirty
 End Sub
 
 '==============================================================================
 ' PAGE: SHORTCUTS
 '==============================================================================
+Private Function KeyIssue(ByVal macro As String, ByVal combo As String, ByVal owners As Object) As String
+    Dim code As String, k As Variant
+    If Len(combo) = 0 Then Exit Function
+    code = KeyToOnKey(combo)
+    If Len(code) = 0 Then KeyIssue = "Invalid": Exit Function
+    If owners.Exists(code) Then
+        If owners(code) <> macro Then KeyIssue = "Duplicate": Exit Function
+    End If
+    For Each k In Split(IniGet(Ed, "General", "DisabledKeys"), ",")
+        If code = KeyToOnKey(Trim$(CStr(k))) Then KeyIssue = "Disabled": Exit Function
+    Next k
+    If Len(ExcelShortcutNote(code)) > 0 Then KeyIssue = "Excel"
+End Function
+
 Private Sub RefreshKeys(ByVal keep As Long)
-    Dim i As Long, info As Variant, lst As MSForms.ListBox
+    Dim info As Variant, lst As MSForms.ListBox, owners As Object, m As Variant
+    Dim i As Long, q As String, combo As String, code As String, issue As String, terms As String
     Set lst = Ctl("lstKeys")
     KeyMacros = CommandNames()
+    Set owners = CreateObject("Scripting.Dictionary")
+    For Each m In KeyMacros
+        code = KeyToOnKey(IniGet(Ed, "Keys", m))
+        If Len(code) > 0 Then
+            If owners.Exists(code) Then owners(code) = "*" Else owners(code) = m
+        End If
+    Next m
+    q = Replace(Trim$(Ctl("txtKeySearch").Text), " ", "")
     Busy = True
     lst.Clear
-    For i = 0 To UBound(KeyMacros)
-        info = CommandInfo(KeyMacros(i))
-        lst.AddItem info(0)
-        lst.List(i, 1) = info(1)
-        lst.List(i, 2) = NoneIfBlank(IniGet(Ed, "Keys", KeyMacros(i)))
-    Next i
+    For Each m In KeyMacros
+        info = CommandInfo(m)
+        combo = IniGet(Ed, "Keys", m)
+        issue = KeyIssue(CStr(m), combo, owners)
+        terms = Replace(info(0) & " " & info(1) & " " & combo & " " & issue, " ", "")
+        If (Not KeyIssuesOnly Or Len(issue) > 0) And InStr(1, terms, q, vbTextCompare) > 0 Then
+            i = lst.ListCount
+            lst.AddItem info(0)
+            lst.List(i, 1) = info(1)
+            lst.List(i, 2) = NoneIfBlank(combo)
+            lst.List(i, 3) = issue
+            lst.List(i, 4) = CStr(m)
+        End If
+    Next m
     If lst.ListCount > 0 Then lst.ListIndex = Application.Max(0, Application.Min(keep, lst.ListCount - 1))
     Busy = False
     KeyPicked
 End Sub
 
 Private Function CurMacro() As String
-    If Ctl("lstKeys").ListIndex >= 0 Then CurMacro = KeyMacros(Ctl("lstKeys").ListIndex)
+    With Ctl("lstKeys")
+        If .ListIndex >= 0 Then CurMacro = .List(.ListIndex, 4)
+    End With
 End Function
 
 Private Sub KeyPicked()
-    If Len(CurMacro()) = 0 Then Exit Sub
-    Ctl("lblKeyCmd").Caption = CommandInfo(CurMacro())(1)
-    Busy = True: Ctl("txtKeyCap").Text = IniGet(Ed, "Keys", CurMacro()): Busy = False
-    Ctl("lblKeyMsg").Caption = ""
+    Dim m As String, note As String
+    m = CurMacro()
+    Busy = True
+    Ctl("txtKeyCap").Enabled = Len(m) > 0
+    EnableButton "btnKeyClear", Len(m) > 0
+    EnableButton "btnKeyDefault", Len(m) > 0
+    If Len(m) = 0 Then
+        Ctl("lblKeyCmd").Caption = "No matching commands"
+        Ctl("txtKeyCap").Text = ""
+    Else
+        Ctl("lblKeyCmd").Caption = CommandInfo(m)(1)
+        Ctl("txtKeyCap").Text = IniGet(Ed, "Keys", m)
+        Select Case Ctl("lstKeys").List(Ctl("lstKeys").ListIndex, 3)
+            Case "Duplicate": note = "Another ILLXL command uses this shortcut. Assign a unique key."
+            Case "Disabled": note = "This key is switched off under Tags & Headers."
+            Case "Invalid": note = "ILLXL cannot use this shortcut."
+            Case "Excel": note = Trim$(ExcelShortcutNote(KeyToOnKey(Ctl("txtKeyCap").Text)))
+        End Select
+    End If
+    Ctl("lblKeyMsg").ForeColor = cWarn
+    Ctl("lblKeyMsg").Caption = note
+    Busy = False
 End Sub
 
 Private Sub KeyCaptured(ByVal combo As String, ByVal Shift As Integer)
@@ -1214,7 +1378,19 @@ Public Function AssignKey(ByVal macro As String, ByVal combo As String) As Boole
         IniSet Ed, "Keys", other, ""
     End If
     IniSet Ed, "Keys", macro, combo
-    RefreshKeys Ctl("lstKeys").ListIndex
+    Dim keepRow As Long
+    keepRow = Ctl("lstKeys").ListIndex
+    RefreshKeys keepRow
+    If CurMacro() <> macro Then
+        Busy = True
+        Ctl("txtKeySearch").Text = ""
+        KeyIssuesOnly = False: BtnCap("btnIssues").Caption = "Conflicts only"
+        Busy = False
+        RefreshKeys 0
+        For keepRow = 0 To Ctl("lstKeys").ListCount - 1
+            If Ctl("lstKeys").List(keepRow, 4) = macro Then Ctl("lstKeys").ListIndex = keepRow: Exit For
+        Next keepRow
+    End If
     note = ExcelShortcutNote(code)
     Ctl("lblKeyMsg").ForeColor = IIf(Len(note) > 0, cWarn, cOk)
     Ctl("lblKeyMsg").Caption = IIf(Len(combo) > 0, combo & " now runs '" & CommandInfo(macro)(1) & "'.", _
@@ -1238,6 +1414,17 @@ Private Function ExcelShortcutNote(ByVal code As String) As String
                   "^f|Find", "^h|Replace", "^a|Select All", "^b|Bold", "^i|Italic", "^u|Underline", _
                   "^n|New", "^o|Open", "^w|Close", "^d|Fill Down", "^r|Fill Right", "^k|Hyperlink", _
                   "^1|Format Cells", "^+L|Filter", "^+{=}|Insert", "^{-}|Delete", "^;|Today", "^+:|Now")
+    Select Case code
+        Case "^'": ExcelShortcutNote = " Replaces Excel's Copy Formula Above."
+        Case "^%{-}": ExcelShortcutNote = " Replaces Excel's Zoom Out."
+        Case "^%{=}": ExcelShortcutNote = " Replaces Excel's Zoom In."
+        Case "^+1", "^+3", "^+4", "^+5": ExcelShortcutNote = " Replaces Excel's number formatting shortcut."
+        Case "^+8": ExcelShortcutNote = " Replaces Excel's Select Current Region."
+        Case "^+F": ExcelShortcutNote = " Replaces Excel's Format Cells (Font)."
+        Case "^+G": ExcelShortcutNote = " Replaces Excel's Workbook Statistics."
+        Case "{F1}": ExcelShortcutNote = " Replaces Excel Help."
+        Case "{F12}": ExcelShortcutNote = " Replaces Excel's Save As."
+    End Select
     For Each k In known
         If StrComp(Split(k, "|")(0), code, vbBinaryCompare) = 0 Then
             ExcelShortcutNote = vbLf & "Note: this replaces Excel's own " & Split(k, "|")(1) & " shortcut."
@@ -1396,14 +1583,55 @@ Public Function SelfTest() As String
     Ctl("bind:UnitTags:Rate").Text = "[a],[b]"
     If IniGet(Ed, "UnitTags", "Rate") <> "[a],[b]" Then fails = fails & "bound text; "
 
+    Dim prior As String, firstStyle As String
+    prior = PresetToText(Ed)
+    DropCycleRow "lstClr", 0, 1
+    If PresetToText(Ed) <> prior Then fails = fails & "fixed colors moved; "
+    Ctl("cboClr").ListIndex = 3
+    firstStyle = SectionList(Ed, "InputStyles")(0)
+    DropCycleRow "lstClr", 0, 1
+    If SectionList(Ed, "InputStyles")(1) <> firstStyle Then fails = fails & "style drag; "
+    DropCycleRow "lstClr", 1, 0
+    DropCycleRow "lstFmt", 0, 1
+    DropCycleRow "lstFmt", 1, 0
+    DropCycleRow "lstFmt", -1, 0
+    DropCycleRow "lstBorders", 0, 1
+    DropCycleRow "lstBorders", 1, 0
+    If PresetToText(Ed) <> prior Then fails = fails & "order round-trip; "
+    If InStr(Ctl("lblClrPrev").Caption, "Revenue") = 0 Then fails = fails & "live rows; "
+    ShowPage "keys"
+    Ctl("txtKeySearch").Text = "Ctrl+Shift+K"
+    If CurMacro() <> "CycleFill" Then fails = fails & "shortcut filter; "
+    Ctl("txtKeySearch").Text = "zzz123zzz"
+    If Len(CurMacro()) <> 0 Then fails = fails & "blank results; "
+    Ctl("txtKeySearch").Text = ""
+    ToggleTheme
+    If Ctl("lstKeys").BackColor <> cBg Then fails = fails & "theme; "
+    ToggleTheme
+    If PresetToText(Ed) <> prior Then fails = fails & "theme changed preset; "
+    OnUi "btnIssues", "Click"
+    If Ctl("lstKeys").ListCount < 1 Then fails = fails & "missing conflicts; "
+    OnUi "btnIssues", "Click"
+    If Ctl("lstKeys").ListCount <> UBound(KeyMacros) + 1 Then fails = fails & "filter reset; "
+    items = SectionList(Ed, "Fonts")
+    DropCycleRow "lstFonts", 0, 2
+    If SectionList(Ed, "Fonts")(2) <> items(0) Then fails = fails & "drag insert; "
+    DropCycleRow "lstFonts", 2, 0
+
     '-- shortcuts: capture text, conflict hand-over
     If ComboText(75, 3) <> "Ctrl+Shift+K" Then fails = fails & "combo Ctrl+Shift+K; "
     If ComboText(190, 6) <> "Ctrl+Alt+." Then fails = fails & "combo Ctrl+Alt+.; "
     If ComboText(17, 2) <> "" Then fails = fails & "bare Ctrl should be ignored; "
-    RefreshKeys 0
+    Ctl("txtKeySearch").Text = "Cycle Font"
+    QuietAnswer = vbNo
+    If AssignKey("CycleFont", "Ctrl+Shift+K") Then fails = fails & "conflict cancel; "
+    If PresetToText(Ed) <> prior Then fails = fails & "cancel changed preset; "
+    QuietAnswer = vbYes
     If Not AssignKey("CycleFont", "Ctrl+Shift+K") Then fails = fails & "assign key; "
     If IniGet(Ed, "Keys", "CycleFont") <> "Ctrl+Shift+K" Then fails = fails & "key not stored; "
     If IniGet(Ed, "Keys", "CycleFill") <> "" Then fails = fails & "conflicting key not cleared; "
+    Ctl("txtKeySearch").Text = ""
+    If Len(ExcelShortcutNote(KeyToOnKey("Ctrl+Shift+1"))) = 0 Then fails = fails & "Excel conflict; "
 
     '-- save round-trip
     SaveEdits

@@ -24,6 +24,7 @@ Option Explicit
 '   control's Id, and the window decides what to do (frmSettings.OnUi).
 '==============================================================================
 
+Private Dragging As Boolean, DragRow As Long, DragY As Single
 Public Owner As Object                      ' the frmSettings instance
 Public Id As String                         ' e.g. "btnSave", "lstFmt", "nav:keys"
 
@@ -48,6 +49,23 @@ Private Sub Lbl_MouseMove(ByVal Button As Integer, ByVal Shift As Integer, ByVal
 End Sub
 
 '---- Lists / combos / text boxes ----------------------------------------------
+Private Sub Lst_MouseDown(ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)
+    Dragging = False
+    If Button <> 1 Or TypeName(Owner) <> "frmSettings" Then Exit Sub
+    Select Case Id
+        Case "lstFmt", "lstClr", "lstFonts", "lstBorders"
+            DragRow = Lst.ListIndex: DragY = Y
+            Dragging = (DragRow >= 0)
+    End Select
+End Sub
+
+Private Sub Lst_MouseUp(ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)
+    If Not Dragging Then Exit Sub
+    Dragging = False
+    If X < 0 Or X > Lst.Width Or Y < 0 Or Y > Lst.Height Or Abs(Y - DragY) < 5 Then Exit Sub
+    Owner.DropCycleRow Id, DragRow, Lst.ListIndex
+End Sub
+
 Private Sub Lst_Click()
     Owner.OnUi Id, "Click"
 End Sub
