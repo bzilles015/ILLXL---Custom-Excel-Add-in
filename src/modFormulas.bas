@@ -55,14 +55,13 @@ Sub InsertCAGR()
         Exit Sub
     End If
 
-    BeginMacroWithUndo host
+    BeginEdit host
     ' Formula: (End/Begin)^(1/n) - 1, shown as 0 if a value is missing or zero
     host.Formula = "=IFERROR((" & RefFrom(host, endCell.Cells(1, 1)) & "/" & _
                    RefFrom(host, beginCell.Cells(1, 1)) & ")^(1/" & NumText(periods) & ")-1,0)"
     host.NumberFormat = "0.0%"
 
-    LogAction "InsertCAGR", host.Address(False, False)
-    RegisterUndo "Insert CAGR"
+    EndEdit "Insert CAGR", "InsertCAGR", host.Address(False, False)
 End Sub
 
 ' Store a UiPick result as-is: a Range stays a Range, False stays False.
@@ -92,10 +91,8 @@ Sub InsertPercentChange()
     Set tgt = WriteCells(Selection)                             ' whole columns: used rows only
     If tgt Is Nothing Then Exit Sub
     If Not ConfirmBig(tgt, "% Change") Then Exit Sub
-    BeginMacroWithUndo tgt
+    BeginEdit tgt
     Set spacers = CreateObject("Scripting.Dictionary")          ' column -> spacer? (asked once)
-
-    Application.ScreenUpdating = False
     For Each c In tgt.Cells
         If PctPair(c, cur, base, spacers) Then
             ' ABS in the denominator keeps the sign right when the base is negative
@@ -104,10 +101,8 @@ Sub InsertPercentChange()
             c.NumberFormat = cfgPctFormats(0)          ' first preset [PercentFormats]
         End If
     Next c
-    Application.ScreenUpdating = True
 
-    LogAction "InsertPctChg", tgt.Address(False, False)
-    RegisterUndo "Insert % Change"
+    EndEdit "Insert % Change", "InsertPctChg", tgt.Address(False, False)
 End Sub
 
 ' The two cells a % change in c compares (see M02). False = nothing to compare.
@@ -206,16 +201,12 @@ Sub EqualsLeft()
     Set tgt = WriteCells(Selection)                             ' whole columns: used rows only
     If tgt Is Nothing Then Exit Sub
     If Not ConfirmBig(tgt, "Equals Left") Then Exit Sub
-    BeginMacroWithUndo tgt
-
-    Application.ScreenUpdating = False
+    BeginEdit tgt
     For Each c In tgt.Cells
         If c.Column > 1 Then c.Formula = "=" & c.Offset(0, -1).Address(False, False)
     Next c
-    Application.ScreenUpdating = True
 
-    LogAction "EqualsLeft", tgt.Address(False, False)
-    RegisterUndo "Equals Left"
+    EndEdit "Equals Left", "EqualsLeft", tgt.Address(False, False)
 End Sub
 
 '------------------------------------------------------------------------------
@@ -243,8 +234,7 @@ Sub ApplyGrowthRate()
         rateStr = NumText(CDbl(rate))
     End If
 
-    BeginMacroWithUndo tgt
-    Application.ScreenUpdating = False
+    BeginEdit tgt
     For Each c In tgt.Cells
         If c.Column > 1 Then
             ' grows the nearest data column on the left (skips hidden / spacer
@@ -253,10 +243,8 @@ Sub ApplyGrowthRate()
             If Not prev Is Nothing Then c.Formula = "=" & prev.Address(False, False) & "*(1+" & rateStr & ")"
         End If
     Next c
-    Application.ScreenUpdating = True
 
-    LogAction "GrowthRate", tgt.Address(False, False)
-    RegisterUndo "Apply Growth Rate"
+    EndEdit "Apply Growth Rate", "GrowthRate", tgt.Address(False, False)
 End Sub
 
 '------------------------------------------------------------------------------
@@ -284,8 +272,7 @@ Private Sub InsertQuickFunction(ByVal fn As String, ByVal title As String)
     StoreIt src, UiPick("Select range to " & fn & ":", title, 8)
     If Not IsObject(src) Then Exit Sub                                ' canceled
 
-    BeginMacroWithUndo host
+    BeginEdit host
     host.Formula = "=" & fn & "(" & RefFrom(host, src) & ")"
-    LogAction "Quick" & fn, host.Address(False, False)
-    RegisterUndo title
+    EndEdit title, "Quick" & fn, host.Address(False, False)
 End Sub

@@ -20,5 +20,8 @@ Never edited, never in `src/`.
 the base settings: list sections replace the whole list, other sections replace key by key. Its
 `[Keys]` only override default keys; blank = no shortcut.
 
+**Edit**: a command's change to cells, from `BeginEdit` to `EndEdit`: undoable with Ctrl+Z and rolled
+back if the command fails partway.
+
 **Cycle**: a command that steps through a list from the preset (formats, fonts, fills, borders,
 tags), restarting when the selection changes.

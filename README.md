@@ -14,7 +14,9 @@ Tired of paying $125–360/year for WST Macros or Macabacus? ILLXL is a free, op
 | Module | What It Does |
 |---|---|
 | **modCore** | Navigate to blanks/errors, absolute/relative refs, clean up styles, usage-log notes |
-| **modUndo** | Undo engine - snapshots before a command, restores on Ctrl+Z |
+| **modUndo** | Undo engine - snapshots before a command, restores on Ctrl+Z, rolls back a failed one |
+| **modRewrite** | Writing over existing formulas, and reporting what Excel refused |
+| **modBridge** | Build Bridge |
 | **modPerf** | Performance mode |
 | **modCycle** | The shared "press again for the next step" engine behind every Cycle command |
 | **modUi** | Command Search, safe command runner, prompts, status bar |
@@ -32,6 +34,16 @@ Tired of paying $125–360/year for WST Macros or Macabacus? ILLXL is a free, op
 | **modReview** | Distinct Formulas report, Prepare to Share |
 | **modTrace** | Trace Precedents / Dependents - a list of a cell's inputs or users with values and formulas; the window is frmTrace |
 | **modSheets** | Unhide All, gridlines on all sheets, copy a cell's full address |
+
+### What's New in v2.7
+
+- **Reorganized ribbon** - seven groups: ILLXL, Format, Structure, Model, Audit, Workbook and Deliver. Less-used commands moved into menus.
+- **New ribbon icons.**
+- **Build Bridge** (Model group) - select a Forecast cell, then an Actual cell, and get a variance bridge with ten driver rows, an "Other" line that balances it, and up / down arrows. Ctrl+Z removes it.
+- **Settings window** - dark mode, drag to reorder cycles, shortcut search with a "Conflicts only" filter, and sample financial rows in the color preview.
+- **Sturdier undo** - a command that fails partway puts your cells back. Ctrl+Z now works on whole-column scale, sign, decimals and indent when the data is small, and removes the rules Zero-Check added.
+- **Formulas Excel won't change are reported** (part of an array formula, for example) instead of being skipped silently.
+- **Company brand presets** - 24 of them, a guide that turns any brand's guidelines into a preset, and a checker.
 
 ### What's New in v2.6
 
@@ -182,6 +194,7 @@ Default keys (every key can be changed in **Settings > Shortcuts**). Everything 
 
 | Shortcut | Command | What it does |
 |---|---|---|
+| - | **Build Bridge** | Select Forecast then Actual, then choose a blank top-left cell. Enter signed drivers. Other reconciles the difference. |
 | `Ctrl+Alt+Shift+C` | **Insert CAGR** | =(End/Begin)^(1/n)-1. Pick the two cells; n = end year minus start year. |
 | `Ctrl+Alt+Shift+V` | **Insert % Change** | =(Current-Prior)/ABS(Prior). Next to a variance column it compares that column's two cells (Forecast vs Budget, or the earlier year as base); otherwise the two nearest data columns, skipping hidden and empty spacer columns. |
 | `Ctrl+Alt+L` | **Equals Left** | Link each selected cell to the cell on its left. |

@@ -30,6 +30,28 @@ $repo = Split-Path $PSScriptRoot -Parent
 Set-Location $repo
 $file = 'ILLXL.xlam'
 if ($Release -and -not ($Notes -and (Test-Path $Notes))) { throw "-Release needs -Notes <file> with the release notes" }
+
+# A release must match its docs and what GitHub has. Checked first, before the slow build.
+if ($Release) {
+    $ver = [regex]::Match((Get-Content build.ps1 -Raw), "\`$Version = '([\d.]+)'").Groups[1].Value
+    git fetch -q origin
+    if ((git branch --show-current) -ne 'main' -or (git rev-parse HEAD) -ne (git rev-parse origin/main)) {
+        throw "-Release tags origin/main: be on main with everything pushed"
+    }
+    $short = $ver -replace '\.0$'
+    if (-not (Select-String -Path README.md -SimpleMatch "What's New in v$short" -Quiet)) {
+        throw "README.md has no 'What's New in v$short' section"
+    }
+    python -I tools\make-readme.py | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "make-readme.py failed" }
+    git diff --quiet -- README.md
+    if ($LASTEXITCODE -ne 0) { throw "README shortcut tables were stale - they are regenerated now; commit and push them" }
+    $pdfAt = [long](git log -1 --format=%ct -- ILLXL_Shortcut_Reference.pdf)
+    $srcAt = [long](git log -1 --format=%ct -- src/modBindings.bas presets/*.ini tools/make-pdf.py)
+    if ($pdfAt -lt $srcAt) {
+        throw "ILLXL_Shortcut_Reference.pdf is older than its sources: python -I tools\make-pdf.py Classic ILLXL_Shortcut_Reference.pdf, then commit and push"
+    }
+}
 if ($Install -and (Get-Process EXCEL -EA SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 })) {
     throw "Close Excel first - it rewrites its add-in list when it exits, which would undo the install."
 }
@@ -112,8 +134,11 @@ if ($Push) {
 if ($Release) {
     $ver = [regex]::Match((Get-Content build.ps1 -Raw), "\`$Version = '([\d.]+)'").Groups[1].Value
     Step "GitHub release v$ver"
-    # the asset is uploaded straight from build\ (named ILLXL.xlam); the repo keeps no .xlam copy
-    gh release create "v$ver" "build\ILLXL.xlam" ILLXL_Shortcut_Reference.pdf --title "ILLXL v$ver" --notes-file $Notes --target main
+    # the preset library is zipped fresh from the source, so it can't go out of date
+    $zip = Join-Path $repo 'build\ILLXL-preset-library.zip'
+    Compress-Archive -Path presets\library\* -DestinationPath $zip -Force
+    # the add-in asset is uploaded straight from build\ (named ILLXL.xlam)
+    gh release create "v$ver" "build\ILLXL.xlam" ILLXL_Shortcut_Reference.pdf $zip --title "ILLXL v$ver" --notes-file $Notes --target main
     if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
 }
 "`nship: done"

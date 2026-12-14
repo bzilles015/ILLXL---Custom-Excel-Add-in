@@ -272,8 +272,7 @@ Private Sub WrapToggle(ByVal fn As String, ByVal lastArg As String, ByVal undoNa
         If Len(FirstArgOf(FormulaOf(c), fn)) = 0 Then allWrapped = False: Exit For
     Next c
 
-    BeginMacroWithUndo formulas
-    Application.ScreenUpdating = False
+    BeginEdit formulas
     For Each c In formulas.Cells
         f = FormulaOf(c)
         If allWrapped Then
@@ -282,9 +281,7 @@ Private Sub WrapToggle(ByVal fn As String, ByVal lastArg As String, ByVal undoNa
             SetFormula c, "=" & fn & "(" & Mid$(f, 2) & "," & lastArg & ")" ' wrap
         End If
     Next c
-    Application.ScreenUpdating = True
-    LogAction undoName & IIf(allWrapped, "Off", "On"), Selection.Address(False, False)
-    RegisterUndo IIf(allWrapped, "Remove ", "Add ") & undoName
+    EndEdit IIf(allWrapped, "Remove ", "Add ") & undoName, undoName & IIf(allWrapped, "Off", "On")
 End Sub
 
 ' "=IFERROR(A1/B1,0)" with fn "IFERROR" -> "A1/B1". "" when f isn't one call to fn.
@@ -562,8 +559,7 @@ Sub FixMergedCells()
     For Each a In areas
         If tgt Is Nothing Then Set tgt = a Else Set tgt = Union(tgt, a)
     Next a
-    BeginMacroWithUndo tgt
-    Application.ScreenUpdating = False
+    BeginEdit tgt
     For Each a In areas
         Set rng = a
         h = rng.Cells(1, 1).HorizontalAlignment
@@ -579,10 +575,8 @@ Sub FixMergedCells()
             If nMulti <= 4 Then multi = multi & IIf(nMulti > 1, ", ", "") & rng.Address(False, False)
         End If
     Next a
-    Application.ScreenUpdating = True
     tgt.Select
-    RegisterUndo "Fix Merged Cells"
-    LogAction "FixMerged", CStr(areas.Count)
+    EndEdit "Fix Merged Cells", "FixMerged", CStr(areas.Count)
 
     msg = "ILLXL  Merged cells: unmerged " & areas.Count
     If nAcross > 0 Then msg = msg & " (" & nAcross & " now Center Across Selection)"

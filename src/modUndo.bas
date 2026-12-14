@@ -4,7 +4,12 @@ Option Explicit
 
 '==============================================================================
 ' Module: modUndo
-' Purpose: ILLXL undo: snapshot before a command, restore on Ctrl+Z.
+' Purpose: the life of an edit. A command that changes cells does:
+'     If Not BeginEdit(cellsItWillWrite) Then Exit Sub
+'     ...the edit...
+'     EndEdit "Undo name", "LogName"
+' BeginEdit snapshots, EndEdit wires Ctrl+Z, and RunCmd calls RollbackEdit
+' when a command fails in between.
 '==============================================================================
 
 '==== Constants ====
@@ -31,10 +36,60 @@ Private UndoReady       As Boolean          ' True only when the buffer matches 
 Private UndoSheet       As Object           ' Worksheet (or Chart sheet) the buffer belongs to
 Private UndoRange       As Range            ' captured cells (all areas); Nothing = tab only
 Private UndoHasFormats  As Boolean          ' False on filtered sheets (Excel copies visible rows only)
-Private UndoBridge As Boolean
+Private UndoRules       As Long             ' conditional formatting rules on the range
 Private UndoWidths(1 To 2) As Double       ' only Build Bridge widens blank columns
 Private UndoTabNone     As Boolean          ' tab had no color before the action
 Private UndoTabColor    As Long
+Private EditOpen        As Boolean          ' snapshot taken, command not finished yet
+Private ScreenWas       As Boolean          ' ScreenUpdating before BeginEdit
+Private FailNext        As Boolean          ' tests: make the next EndEdit fail
+
+'------------------------------------------------------------------------------
+' Start an edit. writes = the cells the command will change; leave it out when
+' that is the whole selection. False = nothing to edit (a shape is selected).
+'------------------------------------------------------------------------------
+Public Function BeginEdit(Optional ByVal writes As Range) As Boolean
+    If writes Is Nothing Then
+        If TypeName(Selection) <> "Range" Then Exit Function
+    End If
+    BeginMacroWithUndo writes
+    ResetRefused
+    ScreenWas = Application.ScreenUpdating
+    Application.ScreenUpdating = False
+    BeginEdit = True
+End Function
+
+' Finish an edit: screen back on, usage log ("" = none), Ctrl+Z, and a note
+' when Excel refused some formula writes.
+Public Sub EndEdit(ByVal undoName As String, Optional ByVal logName As String = "", _
+                   Optional ByVal logTarget As String = "")
+    If FailNext Then FailNext = False: Err.Raise vbObjectError + 715, , "Test failure"
+    Application.ScreenUpdating = ScreenWas
+    If Len(logName) > 0 Then
+        If Len(logTarget) = 0 And TypeName(Selection) = "Range" Then logTarget = Selection.Address(False, False)
+        LogAction logName, logTarget
+    End If
+    RegisterUndo undoName
+    ReportRefused undoName
+End Sub
+
+' A command failed: put its cells back. True = something was restored.
+Public Function RollbackEdit() As Boolean
+    If Not EditOpen Then Exit Function
+    EditOpen = False
+    If UndoRange Is Nothing Then Exit Function
+    UndoLastAction
+    RollbackEdit = True
+End Function
+
+' RunCmd: forget a snapshot left open by an earlier command
+Public Sub ForgetEdit()
+    EditOpen = False
+End Sub
+
+Public Sub TestFailNextEdit()
+    FailNext = True
+End Sub
 
 '------------------------------------------------------------------------------
 ' C01 - BeginMacroWithUndo
@@ -46,9 +101,9 @@ Private UndoTabColor    As Long
 Sub BeginMacroWithUndo(Optional ByVal Target As Range)
     EnsureSettings                                  ' presets loaded (e.g. after a VBA reset)
     UndoReady = False                               ' disarm any older snapshot
+    EditOpen = False
     UndoBufferCount = 0
     Set UndoRange = Nothing
-    UndoBridge = False
     UndoWidths(1) = 0
     UndoWidths(2) = 0
 
@@ -66,6 +121,8 @@ Sub BeginMacroWithUndo(Optional ByVal Target As Range)
             Exit Sub
         End If
         Set UndoSheet = Target.Worksheet
+
+        UndoRules = Target.FormatConditions.Count
 
         '-- 1) Formatting: copy each area to the same address on _Undo
         '      (skipped on filtered sheets - contents are still undone)
@@ -99,6 +156,7 @@ Sub BeginMacroWithUndo(Optional ByVal Target As Range)
     End If
 
     UndoReady = True
+    EditOpen = True
     Exit Sub
 Fail:
     UndoReady = False
@@ -109,7 +167,6 @@ End Sub
 Public Function BeginBridgeUndo(ByVal target As Range) As Boolean
     BeginMacroWithUndo target
     BeginBridgeUndo = UndoReady And UndoHasFormats
-    UndoBridge = BeginBridgeUndo
     If Not BeginBridgeUndo Then UndoReady = False
 End Function
 
@@ -126,6 +183,7 @@ End Sub
 '     Wires Ctrl+Z to UndoLastAction - only when a fresh snapshot exists.
 '------------------------------------------------------------------------------
 Sub RegisterUndo(ByVal MacroName As String)
+    EditOpen = False
     If Not UndoReady Then Exit Sub
     Application.OnUndo "Undo " & MacroName, _
         "'" & ThisWorkbook.Name & "'!UndoLastAction"
@@ -138,6 +196,7 @@ End Sub
 Sub UndoLastAction()
     If Not UndoReady Then Exit Sub
     UndoReady = False                               ' one undo per snapshot
+    EditOpen = False
 
     Dim scratch As Worksheet, area As Range, c As Range, i As Long
     On Error GoTo Gone
@@ -152,9 +211,8 @@ Sub UndoLastAction()
         Set scratch = ThisWorkbook.Worksheets(UNDO_SHEET)
         On Error Resume Next                        ' e.g. part of a legacy array formula
         If UndoHasFormats Then
-            ' Excel can keep conditional formatting after Copy Destination.
-            ' A bridge target is guaranteed to have no preexisting rules.
-            If UndoBridge Then UndoRange.FormatConditions.Delete
+            ' Copy Destination keeps rules the command added, so clear them first
+            If UndoRange.FormatConditions.Count <> UndoRules Then UndoRange.FormatConditions.Delete
             For Each area In UndoRange.Areas
                 scratch.Range(area.Address).Copy Destination:=area
             Next area
@@ -208,15 +266,3 @@ Private Function IsSpillChild(ByVal c As Range) As Boolean
     On Error Resume Next                            ' HasSpill needs Excel 365
     If c.HasSpill Then IsSpillChild = (c.SpillParent.Address <> c.Address)
 End Function
-
-Public Function FormulaOf(ByVal c As Range) As String
-    On Error Resume Next
-    FormulaOf = c.Formula2                          ' keeps dynamic arrays intact (365)
-    If Err.Number <> 0 Then FormulaOf = c.Formula   ' older Excel
-End Function
-
-Public Sub SetFormula(ByVal c As Range, ByVal f As String)
-    On Error Resume Next
-    c.Formula2 = f
-    If Err.Number <> 0 Then Err.Clear: c.Formula = f
-End Sub

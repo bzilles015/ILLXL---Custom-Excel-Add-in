@@ -10,7 +10,7 @@
 # Requires Excel option: Trust access to the VBA project object model.
 param(
     [string]$Out,
-    [string]$Version = '2.6.0'          # shown in Settings; stamped into ILLXL_VERSION
+    [string]$Version = '2.7.0'          # shown in Settings; stamped into ILLXL_VERSION
 )
 $ErrorActionPreference = 'Stop'
 $cfg = @{ File = 'ILLXL.xlam'; Title = 'ILLXL'; Presets = 'Classic', 'Investment Banking', 'Corporate FP&A' }

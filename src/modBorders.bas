@@ -31,7 +31,7 @@ Option Explicit
 ' medium > hairline). Restarts at step 1 when the selection changes.
 Private Sub CycleBorder(ByVal edge As XlBordersIndex, ByVal edgeName As String)
     If TypeName(Selection) <> "Range" Then Exit Sub         ' a shape / chart is selected
-    BeginMacroWithUndo
+    BeginEdit
     Dim idx As Long, w As Long
     idx = CycleStart("Border" & edgeName, UBound(cfgBorderSteps) + 1)
     w = cfgBorderSteps(idx)                         ' preset [Borders] CycleSteps
@@ -93,8 +93,7 @@ End Sub
 '     Applies outline + inside borders using medium outline, thin inside.
 '------------------------------------------------------------------------------
 Sub BordersOutlineInside()
-    If TypeName(Selection) <> "Range" Then Exit Sub
-    BeginMacroWithUndo
+    If Not BeginEdit() Then Exit Sub
     With Selection
         .Borders.LineStyle = xlNone
         With .Borders(xlEdgeLeft):   .LineStyle = xlContinuous: .Weight = xlMedium: .ColorIndex = 0: End With
@@ -104,8 +103,7 @@ Sub BordersOutlineInside()
         With .Borders(xlInsideVertical):   .LineStyle = xlContinuous: .Weight = xlThin: .ColorIndex = 0: End With
         With .Borders(xlInsideHorizontal): .LineStyle = xlContinuous: .Weight = xlThin: .ColorIndex = 0: End With
     End With
-    LogAction "BdrOutlineInside", Selection.Address(False, False)
-    RegisterUndo "Outline Borders"
+    EndEdit "Outline Borders", "BdrOutlineInside"
 End Sub
 
 '------------------------------------------------------------------------------
@@ -113,17 +111,14 @@ End Sub
 '     Single top border for subtotals - the classic "sum bar"
 '------------------------------------------------------------------------------
 Sub ApplySumBar()
-    If TypeName(Selection) <> "Range" Then Exit Sub
-    BeginMacroWithUndo
+    If Not BeginEdit() Then Exit Sub
     
     With Selection.Borders(xlEdgeTop)
         .LineStyle = xlContinuous
         .Weight = xlThin
         .ColorIndex = 0
     End With
-    
-    LogAction "SumBar", Selection.Address(False, False)
-    RegisterUndo "Sum Bar"
+    EndEdit "Sum Bar", "SumBar"
 End Sub
 
 '------------------------------------------------------------------------------
@@ -131,8 +126,7 @@ End Sub
 '     Single top border + double bottom border for grand totals
 '------------------------------------------------------------------------------
 Sub ApplyDoubleSumBar()
-    If TypeName(Selection) <> "Range" Then Exit Sub
-    BeginMacroWithUndo
+    If Not BeginEdit() Then Exit Sub
     
     With Selection.Borders(xlEdgeTop)
         .LineStyle = xlContinuous
@@ -144,9 +138,7 @@ Sub ApplyDoubleSumBar()
         .Weight = xlThick
         .ColorIndex = 0
     End With
-    
-    LogAction "DoubleSumBar", Selection.Address(False, False)
-    RegisterUndo "Double Sum Bar"
+    EndEdit "Double Sum Bar", "DoubleSumBar"
 End Sub
 
 

@@ -48,6 +48,11 @@ README's *Build From Source* section and the header of `tools/ship.ps1`.
    Something only ILLXL itself runs through RunCmd gets `HiddenCmd "Macro"` instead.
 3. Add its control to `src/ribbon.xml` (`tag="Macro"`).
 
+A command that changes cells wraps the edit in `If Not BeginEdit(cellsItWillWrite) Then Exit Sub` ...
+`EndEdit "Undo name", "LogName"` (`modUndo`). Pass the cells really written: undo gives up above 5,000.
+Put no `Exit Sub` between the two. `RunCmd` rolls the cells back when a command fails in between.
+Write over existing formulas with `SetFormula` (`modRewrite`), which counts what Excel refuses.
+
 That's all. The build generates RunCmd's dispatch list (`modDispatch`, never in `src/`) from the
 catalog and fails if the ribbon and catalog disagree. Settings, Command Search, the README, the
 PDF and run-matrix all read the catalog. Presets don't list keys: a preset's `[Keys]` only

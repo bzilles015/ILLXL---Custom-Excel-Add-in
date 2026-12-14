@@ -59,10 +59,9 @@ End Sub
 Public Sub RemoveUnitTag()
     If TypeName(Selection) <> "Range" Then Exit Sub
     If WorkCells(Selection) Is Nothing Then Exit Sub                ' nothing to strip
-    BeginMacroWithUndo
+    BeginEdit WorkCells(Selection)
 
     Dim c As Range
-    Application.ScreenUpdating = False
 
     For Each c In WorkCells(Selection).Cells                        ' used cells only
         ' IMPROVEMENT: Only process cells with actual content
@@ -71,9 +70,7 @@ Public Sub RemoveUnitTag()
         End If
     Next c
     
-    Application.ScreenUpdating = True
-    LogAction "UnitTag_Remove", Selection.Address(False, False)
-    RegisterUndo "Remove Unit Tag"
+    EndEdit "Remove Unit Tag", "UnitTag_Remove"
 End Sub
 
 '------------------------------------------------------------------------------
@@ -107,7 +104,7 @@ Private Sub ApplyUniformTagCycle(ByVal tags As Variant, ByVal actionName As Stri
     Set tgt = WriteCells(Selection)                     ' whole columns: used rows only
     If tgt Is Nothing Then Exit Sub
     If Not ConfirmBig(tgt, "Unit tags") Then Exit Sub   ' tags go into empty cells too
-    BeginMacroWithUndo tgt
+    BeginEdit tgt
 
     ' 1) Determine the current tag from first nonblank, non-formula cell in selection
     Dim cur As String, idx As Long
@@ -127,7 +124,6 @@ Private Sub ApplyUniformTagCycle(ByVal tags As Variant, ByVal actionName As Stri
 
     ' 3) Apply nextTag to all non-formula cells
     Dim c As Range
-    Application.ScreenUpdating = False
     
     For Each c In tgt.Cells
         ' IMPROVEMENT: Only process cells that have content or will have content
@@ -142,11 +138,8 @@ Private Sub ApplyUniformTagCycle(ByVal tags As Variant, ByVal actionName As Stri
             c.HorizontalAlignment = xlCenter
         End If
     Next c
-    
-    Application.ScreenUpdating = True
     CycleStatus "Unit tag", FindTagIndex(nextTag, tags) - LBound(tags), n, nextTag
-    LogAction actionName & ":" & nextTag, Selection.Address(False, False)
-    RegisterUndo "Cycle Unit Tag (Uniform)"
+    EndEdit "Cycle Unit Tag (Uniform)", actionName & ":" & nextTag
 End Sub
 
 '------------------------------------------------------------------------------

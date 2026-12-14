@@ -77,7 +77,7 @@ End Sub
 Private Sub ApplyFormatCycle(ByVal which As String, _
                              ByVal logName As String, ByVal undoName As String, Optional ByVal pick As Long = -1)
     If TypeName(Selection) <> "Range" Then Exit Sub
-    BeginMacroWithUndo
+    EnsureSettings                                  ' so the list below is the active preset's
     Dim fmts As Variant, ni As Long
     Select Case which
         Case "Num":   fmts = cfgNumFormats
@@ -87,6 +87,7 @@ Private Sub ApplyFormatCycle(ByVal which As String, _
         Case "Other": fmts = cfgOtherFormats
     End Select
     If pick > UBound(fmts) Then Exit Sub
+    BeginEdit
     ni = CycleStart("Fmt" & which, UBound(fmts) + 1, pick)
     Selection.NumberFormat = fmts(ni)
     CycleFinish "Fmt" & which, undoName, ni, UBound(fmts) + 1, FormatDetail(CStr(fmts(ni))), logName & (ni + 1), undoName
@@ -97,12 +98,9 @@ End Sub
 '------------------------------------------------------------------------------
 Sub IncreaseDecimal()
     If TypeName(Selection) <> "Range" Then Exit Sub
-    BeginMacroWithUndo
-    Application.ScreenUpdating = False
+    BeginEdit LoopCells(Selection)
     AdjustDecimalsInSelection Selection, 1
-    Application.ScreenUpdating = True
-    LogAction "IncreaseDecimal", Selection.Address(False, False)
-    RegisterUndo "Increase Decimal"
+    EndEdit "Increase Decimal", "IncreaseDecimal"
 End Sub
 
 '------------------------------------------------------------------------------
@@ -110,12 +108,9 @@ End Sub
 '------------------------------------------------------------------------------
 Sub DecreaseDecimal()
     If TypeName(Selection) <> "Range" Then Exit Sub
-    BeginMacroWithUndo
-    Application.ScreenUpdating = False
+    BeginEdit LoopCells(Selection)
     AdjustDecimalsInSelection Selection, -1
-    Application.ScreenUpdating = True
-    LogAction "DecreaseDecimal", Selection.Address(False, False)
-    RegisterUndo "Decrease Decimal"
+    EndEdit "Decrease Decimal", "DecreaseDecimal"
 End Sub
 
 ' Helper: cache formats so we don't recompute for every single cell
@@ -167,11 +162,10 @@ End Sub
 ' Shared engine for F08-F12. op = "/1000", "*1000", "/100", "*100" or "neg".
 Private Sub TransformNumbers(ByVal op As String, ByVal undoName As String)
     If TypeName(Selection) <> "Range" Then Exit Sub
-    BeginMacroWithUndo
     Dim c As Range, work As Range, f As String
     Set work = WorkCells(Selection)                 ' used cells only
+    BeginEdit work
     If Not work Is Nothing Then
-        Application.ScreenUpdating = False
         For Each c In work.Cells
             If c.HasFormula Then
                 f = FormulaOf(c)                    ' Formula2: keeps dynamic arrays intact
@@ -193,8 +187,6 @@ Private Sub TransformNumbers(ByVal op As String, ByVal undoName As String)
                 End Select
             End If
         Next c
-        Application.ScreenUpdating = True
     End If
-    LogAction Replace(undoName, " ", ""), Selection.Address(False, False)
-    RegisterUndo undoName
+    EndEdit undoName, Replace(undoName, " ", "")
 End Sub

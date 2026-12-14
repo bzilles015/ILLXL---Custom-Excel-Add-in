@@ -722,6 +722,7 @@ try {
     $wb.Close($false)
 
     . "$PSScriptRoot/bridge-cases.ps1"
+    . "$PSScriptRoot/edit-cases.ps1"
 
     # modNumFmt: pure format-string work, no cells involved
     function Adj($f, $d) { $xl.Run($tag + "AdjustFormatDecimals", $f, [int]$d) }

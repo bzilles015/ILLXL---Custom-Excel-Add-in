@@ -20,7 +20,7 @@ Option Explicit
 '                                              order every command always used.
 '     CycleReset                               forget every position (a preset was loaded).
 '
-' Rules a caller must keep: take the Undo snapshot (BeginMacroWithUndo) before
+' Rules a caller must keep: take the Undo snapshot (BeginEdit) before
 ' CycleStart; kind is any short unique name, one per cycle.
 '==============================================================================
 
@@ -78,6 +78,5 @@ Public Sub CycleFinish(ByVal kind As String, ByVal what As String, ByVal ni As L
     EnsureState
     Commit kind                                      ' the step was applied: the next press moves on
     CycleStatus what, ni, count, detail
-    If Len(logName) > 0 Then LogAction logName, CStr(PendOn(kind))
-    RegisterUndo undoName
+    EndEdit undoName, logName, CStr(PendOn(kind))
 End Sub

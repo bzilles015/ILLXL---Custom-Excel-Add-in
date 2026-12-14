@@ -43,8 +43,7 @@ Option Explicit
 '------------------------------------------------------------------------------
 Sub AutoColorSelection()
     If TypeName(Selection) <> "Range" Then Exit Sub
-    BeginMacroWithUndo
-    Application.ScreenUpdating = False
+    BeginEdit WorkCells(Selection)
     Dim rF As Range, rN As Range
     ' SpecialCellsIn keeps a single-cell selection from recoloring the whole sheet
     Set rF = SpecialCellsIn(Selection, xlCellTypeFormulas)
@@ -75,9 +74,7 @@ Sub AutoColorSelection()
     If Not rOps Is Nothing Then rOps.Font.Color = cfgClrFormula            ' black = formula
     If Not rPlain Is Nothing Then rPlain.Font.Color = cfgClrSameSheet      ' purple = same-sheet ref
     If Not rN Is Nothing Then rN.Font.Color = cfgClrHardcode               ' soft blue = hardcode
-    Application.ScreenUpdating = True
-    LogAction "AutoColor", Selection.Address(False, False)
-    RegisterUndo "Auto Color"
+    EndEdit "Auto Color", "AutoColor"
 End Sub
 
 
@@ -121,8 +118,7 @@ End Function
 ' S02 - CycleFont  (Ctrl+')     list: preset [Fonts]
 '------------------------------------------------------------------------------
 Sub CycleFont()
-    If TypeName(Selection) <> "Range" Then Exit Sub
-    BeginMacroWithUndo
+    If Not BeginEdit() Then Exit Sub
     Dim ni As Long
     ni = CycleStart("Font", UBound(cfgFonts) + 1)
 
@@ -143,8 +139,7 @@ End Sub
 '     "none" clears the fill, "stripe" is a light-gray diagonal stripe.
 '------------------------------------------------------------------------------
 Sub CycleFill()
-    If TypeName(Selection) <> "Range" Then Exit Sub
-    BeginMacroWithUndo
+    If Not BeginEdit() Then Exit Sub
     Dim ni As Long
     ni = CycleStart("Fill", UBound(cfgFills) + 1)
     PaintFill ni
@@ -174,7 +169,7 @@ End Sub
 '------------------------------------------------------------------------------
 Sub CycleTextCase()
     If TypeName(Selection) <> "Range" Then Exit Sub
-    BeginMacroWithUndo
+    BeginEdit WorkCells(Selection)
     Dim modes As Variant, ni As Long, c As Range
     modes = Array(vbProperCase, vbLowerCase, vbUpperCase)
     ni = CycleStart("TextCase", UBound(modes) + 1)
@@ -192,8 +187,7 @@ End Sub
 ' S05 - CycleFontColor  (Ctrl+Shift+C)     list: preset [FontColors]
 '------------------------------------------------------------------------------
 Sub CycleFontColor()
-    If TypeName(Selection) <> "Range" Then Exit Sub
-    BeginMacroWithUndo
+    If Not BeginEdit() Then Exit Sub
     Dim ni As Long
     ni = CycleStart("FontColor", UBound(cfgFontColors) + 1)
     Selection.Font.Color = cfgFontColors(ni).Color
@@ -236,8 +230,7 @@ End Sub
 '     6     Override       #DDEBF7  Dark Navy   Override cells / model exceptions
 '------------------------------------------------------------------------------
 Sub CycleInputStyle()
-    If TypeName(Selection) <> "Range" Then Exit Sub
-    BeginMacroWithUndo
+    If Not BeginEdit() Then Exit Sub
     Dim ni As Long
     ni = CycleStart("InputStyle", UBound(cfgInputStyles) + 1)
     ApplyInputStyle Selection, cfgInputStyles(ni)
@@ -288,8 +281,7 @@ End Sub
 '     Company preset: Company Navy > Mid Navy > Black > Blue > Cream
 '------------------------------------------------------------------------------
 Sub CycleHeaderStyle()
-    If TypeName(Selection) <> "Range" Then Exit Sub
-    BeginMacroWithUndo
+    If Not BeginEdit() Then Exit Sub
     Dim ni As Long
     ni = CycleStart("HeaderStyle", UBound(cfgHeaderStyles) + 1)
     ApplyHeaderStyle Selection, cfgHeaderStyles(ni).Fill, cfgHeaderStyles(ni).Font
@@ -310,13 +302,12 @@ Sub InsertHeadersFromPrompt()
     parts = Split(s, ",")
     ' Headers can run past the selection - snapshot the cells actually written
     Set hdr = Selection.Cells(1, 1).Resize(1, UBound(parts) - LBound(parts) + 1)
-    BeginMacroWithUndo hdr
+    BeginEdit hdr
     For i = LBound(parts) To UBound(parts)
         hdr.Cells(1, i + 1).Value = Trim$(parts(i))
     Next i
     ApplyHeaderStyle hdr, cfgHdrInsertFill, cfgHdrInsertFont
-    LogAction "InsertHeaders", Selection.Address(False, False)
-    RegisterUndo "Insert Headers"
+    EndEdit "Insert Headers", "InsertHeaders"
 End Sub
 
 '------------------------------------------------------------------------------
@@ -329,44 +320,37 @@ Sub InsertVarianceHeaders()
     Dim hdr As Range
     ' one cell per label, starting at the selection - even from a 1-cell selection
     Set hdr = Selection.Cells(1, 1).Resize(1, UBound(cfgVarianceLabels) + 1)
-    BeginMacroWithUndo hdr
+    BeginEdit hdr
     hdr.Value = cfgVarianceLabels
     ApplyHeaderStyle hdr, cfgHdrInsertFill, cfgHdrInsertFont
-    LogAction "InsertVarHdrs", Selection.Address(False, False)
-    RegisterUndo "Insert Variance Headers"
+    EndEdit "Insert Variance Headers", "InsertVarHdrs"
 End Sub
 
 '------------------------------------------------------------------------------
 ' S10 - CenterAcrossSelection  (Ctrl+Alt+E)
 '------------------------------------------------------------------------------
 Sub CenterAcrossSelection()
-    If TypeName(Selection) <> "Range" Then Exit Sub
-    BeginMacroWithUndo
+    If Not BeginEdit() Then Exit Sub
     Selection.HorizontalAlignment = xlCenterAcrossSelection
-    LogAction "CenterAcross", Selection.Address(False, False)
-    RegisterUndo "Center Across"
+    EndEdit "Center Across", "CenterAcross"
 End Sub
 
 '------------------------------------------------------------------------------
 ' S11 - IncreaseFontSize  (Ctrl+Shift+F)
 '------------------------------------------------------------------------------
 Sub IncreaseFontSize()
-    If TypeName(Selection) <> "Range" Then Exit Sub
-    BeginMacroWithUndo
+    If Not BeginEdit() Then Exit Sub
     BumpFontSize 1
-    LogAction "FontInc", Selection.Address(False, False)
-    RegisterUndo "Increase Font Size"
+    EndEdit "Increase Font Size", "FontInc"
 End Sub
 
 '------------------------------------------------------------------------------
 ' S12 - DecreaseFontSize  (Ctrl+Shift+G)
 '------------------------------------------------------------------------------
 Sub DecreaseFontSize()
-    If TypeName(Selection) <> "Range" Then Exit Sub
-    BeginMacroWithUndo
+    If Not BeginEdit() Then Exit Sub
     BumpFontSize -1
-    LogAction "FontDec", Selection.Address(False, False)
-    RegisterUndo "Decrease Font Size"
+    EndEdit "Decrease Font Size", "FontDec"
 End Sub
 
 '------------------------------------------------------------------------------
@@ -395,7 +379,7 @@ End Sub
 '------------------------------------------------------------------------------
 Sub IndentIn()
     If TypeName(Selection) <> "Range" Then Exit Sub
-    BeginMacroWithUndo
+    BeginEdit LoopCells(Selection)
     Dim c As Range
     For Each c In LoopCells(Selection).Cells         ' whole columns: used cells only
         If c.HorizontalAlignment = xlCenter Or _
@@ -405,8 +389,7 @@ Sub IndentIn()
         End If
         c.IndentLevel = Application.Min(c.IndentLevel + 1, 15)
     Next c
-    LogAction "IndentIn", Selection.Address(False, False)
-    RegisterUndo "Indent In"
+    EndEdit "Indent In", "IndentIn"
 End Sub
 
 '------------------------------------------------------------------------------
@@ -414,7 +397,7 @@ End Sub
 '------------------------------------------------------------------------------
 Sub IndentOut()
     If TypeName(Selection) <> "Range" Then Exit Sub
-    BeginMacroWithUndo
+    BeginEdit LoopCells(Selection)
     Dim c As Range
     For Each c In LoopCells(Selection).Cells         ' whole columns: used cells only
         c.IndentLevel = Application.Max(c.IndentLevel - 1, 0)
@@ -422,8 +405,7 @@ Sub IndentOut()
             c.HorizontalAlignment = xlGeneral
         End If
     Next c
-    LogAction "IndentOut", Selection.Address(False, False)
-    RegisterUndo "Indent Out"
+    EndEdit "Indent Out", "IndentOut"
 End Sub
 
 '------------------------------------------------------------------------------
@@ -436,7 +418,7 @@ Sub InsertStaticNow()
     Set tgt = WriteCells(Selection)                     ' whole columns: used rows only
     If tgt Is Nothing Then Set tgt = Selection.Cells(1, 1)
     If Not ConfirmBig(tgt, "Timestamp") Then Exit Sub
-    BeginMacroWithUndo tgt
+    BeginEdit tgt
     Static idx As Integer, prev As String
     If Selection.Address(False, False) <> prev Then idx = 0
     prev = Selection.Address(False, False)
@@ -448,8 +430,7 @@ Sub InsertStaticNow()
     CycleStatus "Timestamp", idx Mod (UBound(cfgStampFormats) + 1), UBound(cfgStampFormats) + 1, FormatDetail(fmt)
 
     idx = idx + 1
-    LogAction "InsertNow:" & fmt, Selection.Address(False, False)
-    RegisterUndo "Insert Static Now"
+    EndEdit "Insert Static Now", "InsertNow:" & fmt
 End Sub
 
 
@@ -458,16 +439,12 @@ End Sub
 '     Applies conditional formatting: green if =0, red if <>0
 '------------------------------------------------------------------------------
 Sub ApplyZeroCheckCF()
-    If TypeName(Selection) <> "Range" Then Exit Sub
-    BeginMacroWithUndo
+    If Not BeginEdit() Then Exit Sub
     Dim area As Range
-    Application.ScreenUpdating = False
     For Each area In Selection.Areas
         ApplyZeroCheckToArea area
     Next area
-    Application.ScreenUpdating = True
-    LogAction "ZeroCheckCF_Apply", Selection.Address(False, False)
-    RegisterUndo "Zero-Check CF"
+    EndEdit "Zero-Check CF", "ZeroCheckCF_Apply"
 End Sub
 
 Private Sub ApplyZeroCheckToArea(ByVal rng As Range)
@@ -495,10 +472,8 @@ End Sub
 ' S17 - ClearZeroCheckCF  (Ctrl+Alt+Shift+X)
 '------------------------------------------------------------------------------
 Sub ClearZeroCheckCF()
-    If TypeName(Selection) <> "Range" Then Exit Sub
-    BeginMacroWithUndo
+    If Not BeginEdit() Then Exit Sub
     Dim area As Range, tl As Range, fEq As String, fNe As String, i As Long
-    Application.ScreenUpdating = False
     For Each area In Selection.Areas
         Set tl = area.Cells(1, 1)
         fEq = "=" & tl.Address(False, False) & "=0"
@@ -511,9 +486,7 @@ Sub ClearZeroCheckCF()
             End With
         Next i
     Next area
-    Application.ScreenUpdating = True
-    LogAction "ZeroCheckCF_Clear", Selection.Address(False, False)
-    RegisterUndo "Clear Zero-Check CF"
+    EndEdit "Clear Zero-Check CF", "ZeroCheckCF_Clear"
 End Sub
 
 
@@ -523,7 +496,7 @@ End Sub
 '                     > Purple (pivots/PQ) > Red (review) > Gray (archive)
 '--------------------------------------------------------------------
 Sub CycleTabColor()
-    BeginMacroWithUndo ActiveCell                  ' snapshot = tab color (+ one cell)
+    BeginEdit ActiveCell                  ' snapshot = tab color (+ one cell)
     Dim ni As Long
     ni = CycleStart("TabColor", UBound(cfgTabColors) + 1, , ActiveSheet.Name)
     PaintTab ni
@@ -549,14 +522,14 @@ Public Sub ApplyFillAt(ByVal i As Long)
     If Not StartPick(i, UBound(cfgFills)) Then Exit Sub
     CycleStart "Fill", UBound(cfgFills) + 1, i
     PaintFill i
-    RegisterUndo "Fill"
+    EndEdit "Fill"
 End Sub
 
 Public Sub ApplyFontColorAt(ByVal i As Long)
     If Not StartPick(i, UBound(cfgFontColors)) Then Exit Sub
     CycleStart "FontColor", UBound(cfgFontColors) + 1, i
     Selection.Font.Color = cfgFontColors(i).Color
-    RegisterUndo "Font Color"
+    EndEdit "Font Color"
 End Sub
 
 Public Sub ApplyFontAt(ByVal i As Long)
@@ -566,37 +539,37 @@ Public Sub ApplyFontAt(ByVal i As Long)
     If Err.Number <> 0 Then UiNote "Font '" & cfgFonts(i) & "' isn't installed on this PC", True
     On Error GoTo 0
     CycleStart "Font", UBound(cfgFonts) + 1, i
-    RegisterUndo "Font"
+    EndEdit "Font"
 End Sub
 
 Public Sub ApplyInputAt(ByVal i As Long)
     If Not StartPick(i, UBound(cfgInputStyles)) Then Exit Sub
     CycleStart "InputStyle", UBound(cfgInputStyles) + 1, i
     ApplyInputStyle Selection, cfgInputStyles(i)
-    RegisterUndo "Input " & cfgInputStyles(i).Name
+    EndEdit "Input " & cfgInputStyles(i).Name
 End Sub
 
 Public Sub ApplyHeaderAt(ByVal i As Long)
     If Not StartPick(i, UBound(cfgHeaderStyles)) Then Exit Sub
     CycleStart "HeaderStyle", UBound(cfgHeaderStyles) + 1, i
     ApplyHeaderStyle Selection, cfgHeaderStyles(i).Fill, cfgHeaderStyles(i).Font
-    RegisterUndo "Header " & cfgHeaderStyles(i).Name
+    EndEdit "Header " & cfgHeaderStyles(i).Name
 End Sub
 
 Public Sub ApplyTabColorAt(ByVal i As Long)
     EnsureSettings
     If i < 0 Or i > UBound(cfgTabColors) Then Exit Sub
-    BeginMacroWithUndo ActiveCell
+    BeginEdit ActiveCell
     CycleStart "TabColor", UBound(cfgTabColors) + 1, i, ActiveSheet.Name
     PaintTab i
-    RegisterUndo "Tab Color"
+    EndEdit "Tab Color"
 End Sub
 
 ' Common start: a range is selected, the index is in range, undo snapshot taken
 Private Function StartPick(ByVal i As Long, ByVal maxIndex As Long) As Boolean
     If TypeName(Selection) <> "Range" Then Exit Function
     If i < 0 Or i > maxIndex Then Exit Function
-    BeginMacroWithUndo
+    BeginEdit
     StartPick = True
 End Function
 

@@ -12,7 +12,7 @@ Option Explicit
 '==============================================================================
 ' Module: modCore (Cxx)
 ' Purpose: small shared commands and helpers (logging, reference conversion,
-'   go-to-next, style cleanup). Undo is modUndo, Performance Mode is modPerf,
+'   go-to-next, style cleanup). the edit lifecycle and undo are modUndo, formula writes modRewrite, Performance Mode is modPerf,
 '   the Cycle engine is modCycle.
 '
 ' Public entry points:
@@ -64,23 +64,24 @@ End Sub
 
 Private Sub ConvertRefs(ByVal toType As XlReferenceType, ByVal undoName As String)
     If TypeName(Selection) <> "Range" Then Exit Sub
-    Dim formulas As Range, c As Range, f As String, skipped As Long
+    Dim formulas As Range, c As Range, f As Variant, skipped As Long
     Set formulas = SpecialCellsIn(Selection, xlCellTypeFormulas)
     If formulas Is Nothing Then Exit Sub
-    BeginMacroWithUndo
+    BeginEdit formulas
     For Each c In formulas.Cells
         f = ""
         On Error Resume Next
         f = Application.ConvertFormula(FormulaOf(c), xlA1, xlA1, toType)
         On Error GoTo 0
-        If Len(f) = 0 Or VarType(f) <> vbString Then
+        If VarType(f) <> vbString Then                  ' Excel returns an error value
+            skipped = skipped + 1
+        ElseIf Len(f) = 0 Then
             skipped = skipped + 1
         ElseIf f <> FormulaOf(c) Then
-            SetFormula c, f
+            SetFormula c, CStr(f)
         End If
     Next c
-    LogAction undoName, Selection.Address(False, False)
-    RegisterUndo undoName
+    EndEdit undoName, undoName
     If skipped > 0 Then UiNote undoName & ": done, but " & skipped & " formula(s) over 255 characters were left as they were", True
 End Sub
 
