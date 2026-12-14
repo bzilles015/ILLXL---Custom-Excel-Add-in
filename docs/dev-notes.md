@@ -38,6 +38,9 @@ README's *Build From Source* section and the header of `tools/ship.ps1`.
   PC (focus gets stolen), so run it only when the user is away and has said go.
 - A macro that errors opens a VBA dialog inside the hidden Excel and the test hangs until its watchdog
   fires (400 s run-tests, 900 s run-matrix). Run `tools/stop-test-excel.ps1` instead of waiting.
+- Excel itself crashes (RPC unavailable) when a command touches part of a legacy array formula late in a
+  long test session, on v2.6.0 and later builds. It passes in a fresh Excel, so `tests/array-case.ps1` runs
+  in its own. Cause unknown.
 - One matrix run once crashed Excel at MakeRefsAbsolute on a mixed block; two reruns were clean.
 
 ## Adding a command

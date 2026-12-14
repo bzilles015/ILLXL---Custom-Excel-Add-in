@@ -723,6 +723,10 @@ try {
 
     . "$PSScriptRoot/bridge-cases.ps1"
     . "$PSScriptRoot/edit-cases.ps1"
+    $arrayLog = @(pwsh -NoProfile -File "$PSScriptRoot/array-case.ps1" -AddIn $AddIn)
+    $arrayLog
+    $ok = @($arrayLog -match '^PASS').Count
+    $script:pass += $ok; $script:fail += 2 - $ok
 
     # modNumFmt: pure format-string work, no cells involved
     function Adj($f, $d) { $xl.Run($tag + "AdjustFormatDecimals", $f, [int]$d) }

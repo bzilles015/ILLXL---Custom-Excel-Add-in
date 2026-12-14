@@ -21,12 +21,6 @@ try {
     Sel $ws "A1:A3"; Cmd "ScaleUp"
     Check "Edit: next command runs normally" ($ws.Range("A1").Value2 -eq 5) (RunV 'UiLastError')
 
-    # A formula Excel refuses to change is reported, not silently skipped
-    $ws.Range("C1:C3").FormulaArray = '=A1:A3*2'
-    Sel $ws "C2"; Cmd "ToggleRound"
-    Check "Edit: refused formula reported" ([string]$xl.StatusBar -match "wouldn't change") ([string]$xl.StatusBar)
-    Check "Edit: array left intact" ($ws.Range("C2").HasArray) $ws.Range("C2").Formula
-
     # Ref conversion around a spill and a merged cell
     $ws.Range("E1").Formula2 = '=SEQUENCE(3)'; $ws.Range("F1").Formula = '=A1+1'
     $ws.Range("F2:F3").Merge(); $ws.Range("F2").Formula = '=A2+1'
