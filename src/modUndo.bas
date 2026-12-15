@@ -25,7 +25,8 @@ Private Const UNDO_SHEET As String = "_Undo"           ' scratch sheet inside th
 '   sheet after you switch tabs.
 '------------------------------------------------------------------------------
 Private Type CellState
-    Address      As String
+    Row          As Long
+    Col          As Long
     Value        As Variant
     Formula      As String
     SpillChild   As Boolean      ' cell filled by a dynamic-array spill - leave empty on undo
@@ -137,21 +138,59 @@ Sub BeginMacroWithUndo(Optional ByVal Target As Range)
             scratch.Cells.ClearContents             ' keep the formats, drop copied formulas
         End If
 
-        '-- 2) Contents: formula or value for every cell
+        '-- 2) Contents: formula or value for every cell. Read a whole area at a time
+        '      (one COM call, not five per cell); spill children need a per-cell
+        '      look only when the range touches a spill at all.
+        Dim anySpill As Boolean, ar As Range, nr As Long, nc As Long, r As Long, k As Long
+        Dim vals As Variant, fmls As Variant, hf As Variant, isF() As Boolean, anyF As Boolean
+        On Error Resume Next                        ' HasSpill needs Excel 365
+        Dim sp As Variant
+        sp = Target.HasSpill                        ' Null = some cells spill, some don't
+        If Err.Number = 0 Then anySpill = IsNull(sp) Or (sp = True)
+        On Error GoTo Fail
         ReDim UndoBuffer(1 To CLng(Target.Cells.CountLarge))
-        For Each c In Target.Cells
-            UndoBufferCount = UndoBufferCount + 1
-            With UndoBuffer(UndoBufferCount)
-                .Address = c.Address
-                .SpillChild = IsSpillChild(c)
-                If c.HasFormula Then
-                    .Formula = FormulaOf(c)
-                Else
-                    .Formula = ""
-                    .Value = c.Value2
+        For Each area In Target.Areas
+            nr = area.Rows.Count: nc = area.Columns.Count
+            vals = AreaArray(area.Value2, nr, nc)
+            hf = area.HasFormula
+            ReDim isF(1 To nr, 1 To nc)
+            anyF = False
+            If IsNull(hf) Then                      ' mixed: mark just the formula cells
+                Dim fc As Range
+                Set fc = Nothing
+                On Error Resume Next
+                Set fc = area.SpecialCells(xlCellTypeFormulas)
+                On Error GoTo Fail
+                If Not fc Is Nothing Then
+                    For Each ar In fc.Areas
+                        For Each c In ar.Cells
+                            isF(c.Row - area.Row + 1, c.Column - area.Column + 1) = True
+                        Next c
+                    Next ar
+                    anyF = True
                 End If
-            End With
-        Next c
+            ElseIf hf Then
+                For r = 1 To nr: For k = 1 To nc: isF(r, k) = True: Next k: Next r
+                anyF = True
+            End If
+            If anyF Then fmls = AreaArray(AreaFormulas(area), nr, nc)
+            For r = 1 To nr
+                For k = 1 To nc
+                    UndoBufferCount = UndoBufferCount + 1
+                    With UndoBuffer(UndoBufferCount)
+                        .Row = area.Row + r - 1
+                        .Col = area.Column + k - 1
+                        If anySpill Then .SpillChild = IsSpillChild(UndoSheet.Cells(.Row, .Col))
+                        If isF(r, k) Then
+                            .Formula = CStr(fmls(r, k))
+                        Else
+                            .Formula = ""
+                            .Value = vals(r, k)
+                        End If
+                    End With
+                Next k
+            Next r
+        Next area
         Set UndoRange = Target
     End If
 
@@ -222,25 +261,16 @@ Sub UndoLastAction()
             If UndoWidths(i) > 0 Then UndoRange.Columns(i).EntireColumn.ColumnWidth = UndoWidths(i)
         Next i
 
-        '-- 2) Contents back
-        For i = 1 To UndoBufferCount
-            With UndoBuffer(i)
-                Set c = UndoSheet.Range(.Address)
-                If .SpillChild Then
-                    ' leave empty so the parent formula can spill again
-                ElseIf Len(.Formula) > 0 Then
-                    SetFormula c, .Formula
-                ElseIf IsEmpty(.Value) Then
-                    If Not UndoHasFormats Then c.ClearContents  ' (the format copy already emptied it)
-                Else
-                    c.Value2 = .Value
-                    ' text that looks like a number ("00123") must stay text
-                    If VarType(.Value) = vbString And VarType(c.Value2) <> vbString Then
-                        c.Value2 = "'" & .Value
-                    End If
-                End If
-            End With
-        Next i
+        '-- 2) Contents back: one write per area, then check what came back; any cell
+        '      that didn't (or an area with spill children) goes one cell at a time
+        Dim pos As Long, n As Long
+        For Each area In UndoRange.Areas
+            n = area.Rows.Count * area.Columns.Count
+            If Not RestoreAreaFast(area, pos) Then
+                For i = pos + 1 To pos + n: RestoreCell i: Next i
+            End If
+            pos = pos + n
+        Next area
         On Error GoTo 0
     End If
 
@@ -262,6 +292,111 @@ Gone:
 End Sub
 
 '--- Undo helpers -------------------------------------------------------------
+' Put one area's contents back with a single write. False = nothing was written
+' (spill children inside, or Excel refused the write): do the area cell by cell.
+Private Function RestoreAreaFast(ByVal area As Range, ByVal pos As Long) As Boolean
+    Dim nr As Long, nc As Long, r As Long, k As Long, i As Long
+    nr = area.Rows.Count: nc = area.Columns.Count
+    For i = pos + 1 To pos + nr * nc
+        If UndoBuffer(i).SpillChild Then Exit Function
+    Next i
+
+    Dim w() As Variant, needFix() As Boolean
+    ReDim w(1 To nr, 1 To nc): ReDim needFix(1 To nr, 1 To nc)
+    For r = 1 To nr
+        For k = 1 To nc
+            With UndoBuffer(pos + (r - 1) * nc + k)
+                If Len(.Formula) > 0 Then
+                    w(r, k) = .Formula
+                ElseIf IsEmpty(.Value) Then
+                    ' stays empty
+                ElseIf IsError(.Value) Then
+                    needFix(r, k) = True
+                ElseIf VarType(.Value) = vbString Then
+                    If Left$(.Value, 1) = "=" Then needFix(r, k) = True Else w(r, k) = .Value
+                Else
+                    w(r, k) = .Value
+                End If
+            End With
+        Next k
+    Next r
+
+    On Error GoTo Refused
+    area.Formula2 = w
+    On Error GoTo 0
+
+    Dim gv As Variant, gf As Variant
+    gv = AreaArray(area.Value2, nr, nc)
+    gf = AreaArray(AreaFormulas(area), nr, nc)
+    For r = 1 To nr
+        For k = 1 To nc
+            With UndoBuffer(pos + (r - 1) * nc + k)
+                If Len(.Formula) > 0 Then
+                    If CStr(gf(r, k)) <> .Formula Then needFix(r, k) = True
+                ElseIf Not IsEmpty(.Value) And Not needFix(r, k) Then
+                    If VarType(gv(r, k)) <> VarType(.Value) Then
+                        needFix(r, k) = True               ' "00123" became a number, a date, ...
+                    ElseIf IsError(gv(r, k)) Then
+                        needFix(r, k) = True
+                    ElseIf VarType(.Value) = vbString Then
+                        If StrComp(gv(r, k), .Value, vbBinaryCompare) <> 0 Then needFix(r, k) = True
+                    ElseIf gv(r, k) <> .Value Then
+                        needFix(r, k) = True
+                    End If
+                End If
+            End With
+        Next k
+    Next r
+    For r = 1 To nr
+        For k = 1 To nc
+            If needFix(r, k) Then RestoreCell pos + (r - 1) * nc + k
+        Next k
+    Next r
+    RestoreAreaFast = True
+    Exit Function
+Refused:
+    Err.Clear
+End Function
+
+' One cell of the buffer, the slow way (also what the fast write falls back to)
+Private Sub RestoreCell(ByVal i As Long)
+    Dim c As Range
+    On Error Resume Next                            ' e.g. part of a legacy array formula
+    With UndoBuffer(i)
+        Set c = UndoSheet.Cells(.Row, .Col)
+        If .SpillChild Then
+            ' leave empty so the parent formula can spill again
+        ElseIf Len(.Formula) > 0 Then
+            SetFormula c, .Formula
+        ElseIf IsEmpty(.Value) Then
+            If Not UndoHasFormats Then c.ClearContents  ' (the format copy already emptied it)
+        Else
+            c.Value2 = .Value
+            ' text that looks like a number ("00123") must stay text
+            If VarType(.Value) = vbString And VarType(c.Value2) <> vbString Then
+                c.Value2 = "'" & .Value
+            End If
+        End If
+    End With
+End Sub
+
+' A one-cell Range returns a scalar, not an array: make both shapes the same
+Private Function AreaArray(ByVal v As Variant, ByVal nr As Long, ByVal nc As Long) As Variant
+    If Not IsArray(v) Then
+        Dim one(1 To 1, 1 To 1) As Variant
+        one(1, 1) = v
+        AreaArray = one
+    Else
+        AreaArray = v
+    End If
+End Function
+
+Private Function AreaFormulas(ByVal area As Range) As Variant
+    On Error Resume Next
+    AreaFormulas = area.Formula2                    ' keeps dynamic arrays intact (365)
+    If Err.Number <> 0 Then Err.Clear: AreaFormulas = area.Formula   ' older Excel
+End Function
+
 Private Function IsSpillChild(ByVal c As Range) As Boolean
     On Error Resume Next                            ' HasSpill needs Excel 365
     If c.HasSpill Then IsSpillChild = (c.SpillParent.Address <> c.Address)
